@@ -53,6 +53,21 @@
   border-color: var(--color-primary);
 }
 
+.subtractRow {
+  display: flex;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.subtractInput {
+  flex: 1;
+  min-width: 0;
+}
+
+.subtractBtn {
+  flex-shrink: 0;
+}
+
 .actions {
   display: flex;
   flex-direction: column;

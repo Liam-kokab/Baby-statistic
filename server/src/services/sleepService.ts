@@ -1,5 +1,6 @@
 import type { TSleep, TPostSleep, TSleepSummary } from 'baby-statistic-common';
 import { sleepRepository } from '../repositories/sleepRepository';
+import { countActiveSleepDays } from '../utils/sleepDays';
 import type { TTimeFilter, TBabyContext } from '../types';
 
 export const sleepService = {
@@ -18,7 +19,8 @@ export const sleepService = {
     }, []);
     const totalAwakeMs = gaps.reduce((s, g) => s + g, 0);
     const avgAwakeMs = gaps.length > 0 ? Math.round(totalAwakeMs / gaps.length) : 0;
-    const avgMs = agg.activeDays > 0 ? Math.round(agg.totalMs / agg.activeDays) : 0;
+    const activeDays = countActiveSleepDays(ordered);
+    const avgMs = activeDays > 0 ? Math.round(agg.totalMs / activeDays) : 0;
     return { count: agg.count, totalMs: agg.totalMs, avgMs, totalAwakeMs, avgAwakeMs };
   },
 

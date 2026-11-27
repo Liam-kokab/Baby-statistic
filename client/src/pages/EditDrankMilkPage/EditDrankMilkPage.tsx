@@ -16,6 +16,7 @@ const EditDrankMilkPage = () => {
   const { t } = useTranslation();
 
   const [amount, setAmount] = useState('');
+  const [subtract, setSubtract] = useState('');
   const [source, setSource] = useState<TDrankMilkSource>('FRIDGE');
   const [createdAt, setCreatedAt] = useState('');
   const [loading, setLoading] = useState(true);
@@ -46,6 +47,22 @@ const EditDrankMilkPage = () => {
     };
     load();
   }, [id]);
+
+  const handleSubtract = (): void => {
+    const parsedSubtract = Number(subtract);
+    if (!subtract || isNaN(parsedSubtract) || parsedSubtract <= 0) {
+      setError(t('EDIT_SUBTRACT_INVALID'));
+      return;
+    }
+    const current = Number(amount) || 0;
+    if (parsedSubtract > current) {
+      setError(t('EDIT_SUBTRACT_TOO_LARGE'));
+      return;
+    }
+    setError(null);
+    setAmount(String(current - parsedSubtract));
+    setSubtract('');
+  };
 
   const handleSubmit = async () => {
     const parsedAmount = Number(amount);
@@ -85,6 +102,26 @@ const EditDrankMilkPage = () => {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="subtract">{t('EDIT_SUBTRACT_LABEL')}</label>
+              <div className={styles.subtractRow}>
+                <input
+                  id="subtract"
+                  className={`${styles.input} ${styles.subtractInput}`}
+                  type="number"
+                  min="1"
+                  value={subtract}
+                  onChange={(e) => setSubtract(e.target.value)}
+                />
+                <Button
+                  className={styles.subtractBtn}
+                  text={t('EDIT_SUBTRACT_BUTTON')}
+                  emoji="➖"
+                  variant="secondary"
+                  onClick={handleSubtract}
+                />
+              </div>
             </div>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="source">{t('EDIT_SOURCE')}</label>

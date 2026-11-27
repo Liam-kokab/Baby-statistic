@@ -10,6 +10,9 @@ import { groupByDay } from '../../utils/groupByDay';
 import { groupByWeek } from '../../utils/groupByWeek';
 import { formatTime, formatDateTime, formatDateWithWeekday } from '../../utils/format';
 import useResource from '../../utils/useResource';
+import useMilkColors from '../../utils/useMilkColors';
+import { getMilkAge } from '../../utils/milkAge';
+import type { TMilkAge } from '../../utils/milkAge';
 import useLiveDataSync from '../../utils/useLiveDataSync';
 import useTimeWindowScroll from '../../utils/useInfiniteScroll';
 import { hasEnoughForView } from '../../utils/hasEnoughForView';
@@ -21,11 +24,10 @@ const RESOURCES: TResource[] = ['drankMilk'];
 const TODAY_STATS_KEY = '/api/drank-milk/today-stats';
 const fetchTodayStats = () => authFetch<TDrankMilkTodayStats>(TODAY_STATS_KEY);
 
-const getTopCardAgeClass = (createdAt: string): string => {
-  const ageMin = (Date.now() - new Date(createdAt).getTime()) / 60_000;
-  if (ageMin < 90) return 'cardGreen';
-  if (ageMin < 120) return 'cardYellow';
-  return '';
+const MILK_AGE_CLASS: Record<TMilkAge, string> = {
+  green: 'cardGreen',
+  yellow: 'cardYellow',
+  default: '',
 };
 
 const sourceEmoji = (source: TDrankMilkSource): string => {
@@ -52,6 +54,7 @@ const MilkDrankPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const milkColors = useMilkColors();
 
   const from = searchParams.get('from') ?? getDefaultFrom();
   const to   = searchParams.get('to')   ?? getDefaultTo();
@@ -109,7 +112,7 @@ const MilkDrankPage = () => {
           <p className={styles.empty}>{t('MILK_DRANK_NO_RECORDS')}</p>
         ) : (
           data.map((item, idx) => {
-            const ageClass = idx < 5 ? getTopCardAgeClass(item.createdAt) : '';
+            const ageClass = idx < 5 ? MILK_AGE_CLASS[getMilkAge(item.createdAt, milkColors)] : '';
             return (
               <div
                 key={item.id}

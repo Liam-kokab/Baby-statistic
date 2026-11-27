@@ -9,6 +9,8 @@ import Button from '../../components/Button/Button';
 import { formatTime, formatDateTime, formatDateWithWeekday } from '../../utils/format';
 import { groupByDay } from '../../utils/groupByDay';
 import { groupByWeek } from '../../utils/groupByWeek';
+import { buildDaySegments, sumMs, countSleep } from '../../utils/sleepByDay';
+import type { TDaySegment } from '../../utils/sleepByDay';
 import useResource from '../../utils/useResource';
 import useLiveDataSync from '../../utils/useLiveDataSync';
 import useTimeWindowScroll from '../../utils/useInfiniteScroll';
@@ -43,28 +45,9 @@ const formatDuration = (start: string, end: string | null, ongoingText: string):
   return formatMs(new Date(end).getTime() - new Date(start).getTime());
 };
 
-const totalDurationMs = (items: TSleep[]): number =>
-  items.reduce((sum, s) => {
-    if (!s.end) return sum;
-    return sum + (new Date(s.end).getTime() - new Date(s.start).getTime());
-  }, 0);
-
-/** Awake gaps between completed sleep sessions only — no "currently awake" gap. */
-const calcCompletedAwakeStats = (items: TSleep[]): { totalMs: number; avgMs: number } => {
-  const sorted = [...items].sort((a, b) => a.start.localeCompare(b.start));
-  const gaps = sorted.reduce<number[]>((acc, item, i) => {
-    if (i === 0) return acc;
-    const prev = sorted[i - 1];
-    if (!prev.end) return acc;
-    const gap = new Date(item.start).getTime() - new Date(prev.end).getTime();
-    return gap > 0 ? [...acc, gap] : acc;
-  }, []);
-  const totalMs = gaps.reduce((s, g) => s + g, 0);
-  const avgMs = gaps.length > 0 ? Math.round(totalMs / gaps.length) : 0;
-  return { totalMs, avgMs };
-};
-
 const sleepKeyFn = (item: TSleep): string => item.start;
+
+const segmentKeyFn = (seg: TDaySegment): string => seg.date;
 
 const SleepPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -111,31 +94,23 @@ const SleepPage = () => {
   const toggleWeek = (weekKey: string): void =>
     setOpenWeeks((prev) => { const n = new Set(prev); if (n.has(weekKey)) n.delete(weekKey); else n.add(weekKey); return n; });
 
-  /** Renders sleep cards with awake gaps between completed sessions — no ongoing awake. */
-  const renderSleepItems = (items: TSleep[]) =>
-    items.flatMap((item, i) => {
-      const next = items[i + 1];
-      const awakeMs =
-        next?.end
-          ? Math.max(0, new Date(item.start).getTime() - new Date(next.end).getTime())
-          : null;
-      return [
-        <div key={item.id} className={styles.dayItem}>
-          <span className={styles.dayItemDuration}>😴 {formatDuration(item.start, item.end, t('SLEEP_PAGE_ONGOING'))}</span>
-          <span className={styles.time}>
-            {formatTime(item.start)}{item.end ? ` → ${formatTime(item.end)}` : ` → ${t('SLEEP_PAGE_ONGOING')}`}
-          </span>
-        </div>,
-        ...(awakeMs !== null && awakeMs > 0
-          ? [
-              <div key={`awake-${item.id}`} className={`${styles.dayItem} ${styles.awakeDayItem}`}>
-                <span className={styles.dayItemDuration}>☀️ {formatMs(awakeMs)}</span>
-                <span className={styles.time}>{formatTime(next.end!)} {`→ ${formatTime(item.start)}`}</span>
-              </div>,
-            ]
-          : []),
-      ];
-    });
+  /** Renders a day's sleep and awake segments (already clipped to that day at 00:00). */
+  const renderSleepItems = (segments: TDaySegment[]) =>
+    segments.map((seg) => (
+      <div
+        key={`${seg.kind}-${seg.id}-${seg.startMs}`}
+        className={`${styles.dayItem}${seg.kind === 'awake' ? ` ${styles.awakeDayItem}` : ''}`}
+      >
+        <span className={styles.dayItemDuration}>
+          {seg.kind === 'awake' ? '☀️' : '😴'} {seg.end ? formatMs(seg.ms) : t('SLEEP_PAGE_ONGOING')}
+        </span>
+        <span className={styles.time}>
+          {seg.fromPrevDay ? <span title={t('SLEEP_PAGE_CONTINUES_FROM_PREV')}>⬅️ </span> : null}
+          {formatTime(seg.createdAt)}{seg.end ? ` → ${formatTime(seg.end)}` : ` → ${t('SLEEP_PAGE_ONGOING')}`}
+          {seg.toNextDay ? <span title={t('SLEEP_PAGE_CONTINUES_TO_NEXT')}> ➡️</span> : null}
+        </span>
+      </div>
+    ));
 
   const renderItemView = () => {
     const sorted = [...data].sort((a, b) => b.start.localeCompare(a.start));
@@ -184,15 +159,15 @@ const SleepPage = () => {
   };
 
   const renderDayView = () => {
-    const groups = groupByDay(data, sleepKeyFn);
+    const groups = groupByDay(buildDaySegments(data), segmentKeyFn);
     return (
       <div className={styles.list}>
         {groups.length === 0 && !loading ? (
           <p className={styles.empty}>{t('SLEEP_PAGE_NO_RECORDS')}</p>
         ) : (
           groups.map(({ date, items }, idx) => {
-            const dayMs    = totalDurationMs(items);
-            const { totalMs: dayAwake } = calcCompletedAwakeStats(items);
+            const dayMs    = sumMs(items, 'sleep');
+            const dayAwake = sumMs(items, 'awake');
             const isOpen = openDays.has(date);
             const isSentinel = idx === Math.max(0, groups.length - 10);
             return (
@@ -200,7 +175,7 @@ const SleepPage = () => {
                 <div className={styles.dayHeader} onClick={() => toggleDay(date)}>
                   <span><span className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}>{'>'}</span>{' '}📅 {formatDateWithWeekday(date)}</span>
                   <div className={styles.dayTotals}>
-                    <span className={styles.dayTotal}>😴 {formatMs(dayMs)} ({items.length})</span>
+                    <span className={styles.dayTotal}>😴 {formatMs(dayMs)} ({countSleep(items)})</span>
                     {dayAwake > 0 ? <span className={styles.dayAwake}>☀️ {formatMs(dayAwake)}</span> : null}
                   </div>
                 </div>
@@ -216,18 +191,18 @@ const SleepPage = () => {
   };
 
   const renderWeekView = () => {
-    const weeks = groupByWeek(data, sleepKeyFn);
+    const weeks = groupByWeek(buildDaySegments(data), segmentKeyFn);
     return (
       <div className={styles.list}>
         {weeks.length === 0 && !loading ? (
           <p className={styles.empty}>{t('SLEEP_PAGE_NO_RECORDS')}</p>
         ) : (
           weeks.map(({ weekKey, weekLabel, days }, idx) => {
-            const weekMs      = days.reduce((sum, { items }) => sum + totalDurationMs(items), 0);
-            const weekAvgMs   = days.length > 0 ? Math.round(weekMs / days.length) : 0;
             const allItems    = days.flatMap(({ items }) => items);
+            const weekMs      = sumMs(allItems, 'sleep');
+            const weekAvgMs   = days.length > 0 ? Math.round(weekMs / days.length) : 0;
             const isLast = idx === weeks.length - 1;
-            const { totalMs: weekAwakeMs } = calcCompletedAwakeStats(allItems);
+            const weekAwakeMs = sumMs(allItems, 'awake');
             const weekAwakeAvgMs = days.length > 0 ? Math.round(weekAwakeMs / days.length) : 0;
             const isWeekOpen = openWeeks.has(weekKey);
             return (
@@ -249,8 +224,8 @@ const SleepPage = () => {
                 </div>
                 {isWeekOpen ? (
                   days.map(({ date, items }) => {
-                    const dayMs    = totalDurationMs(items);
-                    const { totalMs: dayAwake } = calcCompletedAwakeStats(items);
+                    const dayMs    = sumMs(items, 'sleep');
+                    const dayAwake = sumMs(items, 'awake');
                     const isDayOpen = openDays.has(date);
                     return (
                       <div key={date} className={styles.dayGroup}>

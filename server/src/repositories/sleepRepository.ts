@@ -25,16 +25,15 @@ export const sleepRepository = {
     return rows.map(fromDb);
   },
 
-  findSummaryAgg: (filter: TTimeFilter, babyId: number): { count: number; totalMs: number; activeDays: number } => {
+  findSummaryAgg: (filter: TTimeFilter, babyId: number): { count: number; totalMs: number } => {
     const conditions = ['baby_id = ?', ...(filter.from ? ['created_at >= ?'] : []), ...(filter.to ? ['created_at <= ?'] : [])];
     const params = [babyId, ...(filter.from ? [filter.from] : []), ...(filter.to ? [filter.to] : [])];
-    const row = db.prepare<unknown[], { count: number; totalMs: number; activeDays: number }>(
+    const row = db.prepare<unknown[], { count: number; totalMs: number }>(
       `SELECT COUNT(*) AS count,
-       COALESCE(SUM(CASE WHEN "end" IS NOT NULL THEN CAST((julianday("end") - julianday(start)) * 86400000 AS INTEGER) ELSE 0 END), 0) AS totalMs,
-       COUNT(DISTINCT date(created_at)) AS activeDays
+       COALESCE(SUM(CASE WHEN "end" IS NOT NULL THEN CAST((julianday("end") - julianday(start)) * 86400000 AS INTEGER) ELSE 0 END), 0) AS totalMs
        FROM sleep WHERE ${conditions.join(' AND ')}`
     ).get(...params)!;
-    return { count: row.count, totalMs: row.totalMs, activeDays: row.activeDays };
+    return { count: row.count, totalMs: row.totalMs };
   },
 
   findOrderedForRange: (filter: TTimeFilter, babyId: number): { start: string; end: string | null }[] => {

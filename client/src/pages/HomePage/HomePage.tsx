@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, Fragment, type ReactNode } from 'react';
 import { authFetch } from '../../utils/authFetch';
 import type { TSleep, TPumping, TMedicineWithLatestLog, THomeSummary, TMilkColorSettings } from 'baby-statistic-common';
+import { getMilkAge, DEFAULT_MILK_COLORS } from '../../utils/milkAge';
+import type { TMilkAge } from '../../utils/milkAge';
 import Button from '../../components/Button/Button';
 import Input from '../../components/Input/Input';
 import BlackScreenOverlay from '../../components/BlackScreenOverlay/BlackScreenOverlay';
@@ -32,14 +34,14 @@ const RESOURCES: TResource[] = ['sleep', 'drankMilk', 'pumping', 'nappy', 'medic
 const SUMMARY_KEY = '/api/home/summary';
 const fetchSummary = () => authFetch<THomeSummary>(SUMMARY_KEY);
 
-const DEFAULT_MILK_COLORS: TMilkColorSettings = { greenMinutes: 90, yellowMinutes: 120 };
-
-const getMilkAgeClass = (createdAt: string, colors: TMilkColorSettings): string => {
-  const ageMin = (Date.now() - new Date(createdAt).getTime()) / 60_000;
-  if (ageMin < colors.greenMinutes) return 'milkLastGreen';
-  if (ageMin < colors.yellowMinutes) return 'milkLastYellow';
-  return 'milkLastDefault';
+const MILK_AGE_CLASS: Record<TMilkAge, string> = {
+  green: 'milkLastGreen',
+  yellow: 'milkLastYellow',
+  default: 'milkLastDefault',
 };
+
+const getMilkAgeClass = (createdAt: string, colors: TMilkColorSettings): string =>
+  MILK_AGE_CLASS[getMilkAge(createdAt, colors)];
 
 const formatTime = (seconds: number): string => {
   const h = Math.floor(seconds / 3600);

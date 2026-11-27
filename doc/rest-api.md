@@ -347,6 +347,8 @@ Notes:
 
 **GET `/latest` response**: the single most-recent `TSleep` object ordered by `start DESC`, or `null` if no records exist.
 
+**GET `/summary` response** (`?from&to`): `TSleepSummary`. `avgMs` is total sleep ÷ number of Oslo calendar days with sleep, where a sleep crossing 00:00 counts for every day it spans (stored data is unchanged).
+
 **GET query params**: `from`, `to` (ISO datetime, filter on `created_at`)
 
 **POST body**: `{ "start": "2026-04-13T22:00:00", "end": null }`  
