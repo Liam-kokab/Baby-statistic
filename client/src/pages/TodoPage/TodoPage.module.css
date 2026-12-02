@@ -7,7 +7,6 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  margin-bottom: -2.5rem;
 }
 
 .message,
@@ -27,7 +26,7 @@
 .list {
   list-style: none;
   margin: 0;
-  padding: 0 0 1rem;
+  padding: 0 0 2.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -70,14 +69,16 @@
   flex-shrink: 0;
 }
 
-/* Sticky offsets are measured from the scroll area's content edge, so the negative offset reaches into its bottom padding (which clears the navbar). */
+/* Fixed like the navbar so both always share the same viewport edge (also on phones with dynamic toolbars). */
 .addBar {
-  position: sticky;
-  bottom: -1rem;
+  position: fixed;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: calc(var(--navbar-height) + 0.5rem);
+  z-index: 50;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: auto;
   padding: 0.5rem;
   background: var(--color-surface);
   border: 2px solid var(--color-border);
