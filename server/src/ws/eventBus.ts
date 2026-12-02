@@ -7,7 +7,7 @@ import { EventEmitter } from 'events';
  * `client/src/utils/resourceCache.ts`). `pee`/`poop` share the `nappy` key, matching the
  * combined `/api/nappy` read route.
  */
-export type TResource = 'servedMilk' | 'drankMilk' | 'sleep' | 'nappy' | 'medicine' | 'pumping' | 'milestone';
+export type TResource = 'servedMilk' | 'drankMilk' | 'sleep' | 'nappy' | 'medicine' | 'pumping' | 'milestone' | 'todo';
 
 /**
  * Process-local pub/sub for "this baby's data changed" notifications.

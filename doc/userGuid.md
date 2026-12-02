@@ -135,6 +135,12 @@ Logged milestones appear as cards, newest first. If a milestone has a descriptio
 
 ---
 
+## To-do Page (`/todos`)
+
+A shared to-do list for the baby (✅ in the nav bar). Type into the box at the bottom and press **Enter** or tap **➕** to add an item. Tap the checkbox (⬜/✅) on an item to mark it done or not done. Tap **🗑️** to delete all items marked done. All buttons are icon-only — hover to see a tooltip.
+
+---
+
 ## User Stories
 
 ### As a parent, I want to log when the baby falls asleep

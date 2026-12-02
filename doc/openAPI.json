@@ -22,7 +22,8 @@
     { "name": "Pee" },
     { "name": "Poop" },
     { "name": "Medicine" },
-    { "name": "Milestones" }
+    { "name": "Milestones" },
+    { "name": "Todos" }
   ],
   "security": [{ "bearerAuth": [] }],
   "paths": {
@@ -1342,6 +1343,61 @@
           "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
+    },
+    "/api/todos": {
+      "get": {
+        "tags": ["Todos"],
+        "summary": "List all to-dos (oldest first)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Todo" } } } }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Todos"],
+        "summary": "Create a to-do",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TodoPost" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Todo" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/api/todos/done": {
+      "delete": {
+        "tags": ["Todos"],
+        "summary": "Delete all done to-dos",
+        "responses": {
+          "204": { "description": "Deleted" }
+        }
+      }
+    },
+    "/api/todos/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "put": {
+        "tags": ["Todos"],
+        "summary": "Mark a to-do done or not done",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TodoUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Todo" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
     }
   },
   "components": {
@@ -1658,7 +1714,8 @@
           "medicine":     { "type": "array", "items": { "type": "object", "additionalProperties": true } },
           "medicine_log": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
           "pumping":      { "type": "array", "items": { "type": "object", "additionalProperties": true } },
-          "milestone":    { "type": "array", "items": { "type": "object", "additionalProperties": true } }
+          "milestone":    { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "todo":         { "type": "array", "items": { "type": "object", "additionalProperties": true } }
         }
       },
       "BackupStatus": {
@@ -1726,6 +1783,29 @@
           "description": { "type": "string", "nullable": true },
           "occurredAt":  { "type": "string", "format": "date", "example": "2026-07-27" }
         }
+      },
+      "Todo": {
+        "type": "object",
+        "properties": {
+          "id":        { "type": "integer" },
+          "text":      { "type": "string", "example": "Buy diapers" },
+          "isDone":    { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "TodoPost": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "example": "Buy diapers" }
+        },
+        "required": ["text"]
+      },
+      "TodoUpdate": {
+        "type": "object",
+        "properties": {
+          "isDone": { "type": "boolean" }
+        },
+        "required": ["isDone"]
       },
       "Pumping": {
         "allOf": [

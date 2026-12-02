@@ -206,7 +206,8 @@ Returns all rows from every data table as a full DB dump.
   "medicine":      [ ...rows ],
   "medicine_log":  [ ...rows ],
   "pumping":       [ ...rows ],
-  "milestone":     [ ...rows ]
+  "milestone":     [ ...rows ],
+  "todo":          [ ...rows ]
 }
 ```
 
@@ -233,7 +234,7 @@ Restores (upserts) rows into the DB. The body may omit any table or individual f
 
 ## `DELETE /api/backup/purge` *(admin only, requires recent login)*
 
-Irreversibly deletes **all rows from every data table** (`served_milk`, `drank_milk`, `sleep`, `pee`, `poop`, `medicine`, `medicine_log`, `pumping`, `milestone`, `prediction_log`) across **all babies**, and resets their auto-increment sequences. Does **not** touch `babies`, `users`, `baby_users`, or `refresh_tokens` — accounts and baby records survive a purge.
+Irreversibly deletes **all rows from every data table** (`served_milk`, `drank_milk`, `sleep`, `pee`, `poop`, `medicine`, `medicine_log`, `pumping`, `milestone`, `todo`, `prediction_log`) across **all babies**, and resets their auto-increment sequences. Does **not** touch `babies`, `users`, `baby_users`, or `refresh_tokens` — accounts and baby records survive a purge.
 
 **Handler**: `server/src/routes/backup.ts`
 
@@ -526,6 +527,31 @@ Logs a new pumping event (timestamp = now).
 **Response `200`/`201`**: `TMilestone`
 
 **Response `400`**: `{ "error": "title is required" }` (create) or `{ "error": "title cannot be empty" }` (update)
+
+**Response `404`**: `{ "error": "Not found" }`
+
+---
+
+## To-dos — `/api/todos`
+
+Per-baby shared to-do list. Requires `role: "user"` with a `babyId`.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/todos` | List all (oldest first) |
+| POST | `/api/todos` | Create |
+| PUT | `/api/todos/:id` | Mark done / not done |
+| DELETE | `/api/todos/done` | Delete all done items for the baby |
+
+**Handler**: `server/src/routes/todo.ts`
+
+**POST body**: `{ "text": "Buy diapers" }` → `201` `TTodo`
+
+**PUT body**: `{ "isDone": true }` → `200` `TTodo`
+
+**DELETE `/done`**: `204` no content
+
+**Response `400`**: `{ "error": "text is required" }` / `{ "error": "isDone must be a boolean" }`
 
 **Response `404`**: `{ "error": "Not found" }`
 

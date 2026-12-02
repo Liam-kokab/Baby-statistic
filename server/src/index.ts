@@ -25,6 +25,7 @@ import poopRouter from './routes/poop';
 import medicineRouter from './routes/medicine';
 import pumpingRouter from './routes/pumping';
 import milestoneRouter from './routes/milestone';
+import todoRouter from './routes/todo';
 import nappyRouter from './routes/nappy';
 import buildTimeRouter from './routes/buildTime';
 import predictionsRouter from './routes/predictions';
@@ -128,6 +129,7 @@ const ROUTE_TO_RESOURCE: Record<string, TResource> = {
   medicine: 'medicine',
   pumping: 'pumping',
   milestones: 'milestone',
+  todos: 'todo',
 };
 
 // Broadcasts a "this baby's data changed" WebSocket notification (see ws/) after any
@@ -167,6 +169,7 @@ app.use('/api/poop', poopRouter);
 app.use('/api/medicine', medicineRouter);
 app.use('/api/pumping', pumpingRouter);
 app.use('/api/milestones', milestoneRouter);
+app.use('/api/todos', todoRouter);
 app.use('/api/nappy', nappyRouter);
 app.use('/api/build-time', buildTimeRouter);
 app.use('/api/predictions', predictionsRouter);

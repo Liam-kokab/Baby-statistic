@@ -14,6 +14,8 @@ type TProps = {
   variant?: TVariant;
   type?: 'button' | 'submit' | 'reset';
   className?: string;
+  /** Tooltip shown on hover; also used as the accessible label (for icon-only buttons). */
+  title?: string;
 };
 
 const STATUS_EMOJI: Record<'success' | 'error', string> = {
@@ -31,6 +33,7 @@ const Button = ({
   variant = 'primary',
   type = 'button',
   className,
+  title,
 }: TProps) => {
   const resolved: TActionStatus = status ?? (loading ? 'loading' : 'idle');
   const isLoading  = resolved === 'loading';
@@ -52,7 +55,7 @@ const Button = ({
     : emoji;
 
   return (
-    <button type={type} className={cls} onClick={onClick} disabled={isDisabled}>
+    <button type={type} className={cls} onClick={onClick} disabled={isDisabled} title={title} aria-label={title}>
       {isLoading ? (
         <span className={styles.spinner} aria-hidden="true" />
       ) : displayEmoji ? (

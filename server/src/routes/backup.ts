@@ -20,6 +20,7 @@ const DATA_TABLES = [
   'medicine_log',
   'pumping',
   'milestone',
+  'todo',
 ] as const;
 
 // Tables purged by DELETE /api/backup/purge. Same as DATA_TABLES, plus

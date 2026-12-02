@@ -30,9 +30,10 @@ type TProps = {
    * itself is always shared/global (see `contexts/WsProvider.tsx`) regardless of this flag.
    */
   onBlackScreenOpenChange?: (isOpen: boolean) => void;
+  contentClassName?: string;
 };
 
-const PageLayout = forwardRef<HTMLDivElement, TProps>(({ title, emoji, children, gradient = 'pink', bannerSlug, dataFreshness, onBlackScreenOpenChange }, ref) => {
+const PageLayout = forwardRef<HTMLDivElement, TProps>(({ title, emoji, children, gradient = 'pink', bannerSlug, dataFreshness, onBlackScreenOpenChange, contentClassName }, ref) => {
   const { t } = useTranslation();
   // `keepAwakeMs` matches HomePage's own `useBlackScreen` call so the black screen ("always on
   // display") behaves identically everywhere — same wake lock/keep-awake duration — no matter
@@ -79,7 +80,7 @@ const PageLayout = forwardRef<HTMLDivElement, TProps>(({ title, emoji, children,
         </button>
         <h1 className={styles.title}>{title}</h1>
       </header>
-      <div className={styles.content}>{children}</div>
+      <div className={contentClassName ? `${styles.content} ${contentClassName}` : styles.content}>{children}</div>
 
       <BlackScreenOverlay
         isOpen={isBlackScreenOpen}

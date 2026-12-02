@@ -22,6 +22,7 @@ export const USER_FEATURE_ITEMS: TNavItem[] = [
   { path: '/medicine',    emoji: '💊', labelKey: 'NAV_MEDICINE'     },
   { path: '/milk-saved',  emoji: '🧊', labelKey: 'NAV_MILK_SAVED'   },
   { path: '/milestones',  emoji: '🏆', labelKey: 'NAV_MILESTONES'   },
+  { path: '/todos',       emoji: '✅', labelKey: 'NAV_TODOS'        },
   { path: '/white-noise', emoji: '🎧', labelKey: 'NAV_WHITE_NOISE'  },
 ];
 

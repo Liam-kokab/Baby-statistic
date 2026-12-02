@@ -63,6 +63,7 @@ client/
       EditPumpingPage/
       MilestonePage/
       EditMilestonePage/
+      TodoPage/
       WhiteNoisePage/                # WhiteNoisePage.tsx + .module.css — client-generated white/pink/brown noise player
       AdminBabiesPage/               # admin-only: manage babies (create/rename/delete)
       AdminUsersPage/                # admin-only: manage users (create/edit name+username/set password/delete)
@@ -115,6 +116,7 @@ client/
 | `/poop-pee` | `PoopPeePage` |
 | `/milestones` | `MilestonePage` |
 | `/milestones/:id` | `EditMilestonePage` |
+| `/todos` | `TodoPage` |
 | `/stored-milk/:id` | `EditStoredMilkPage` |
 | `/drank-milk/:id` | `EditDrankMilkPage` |
 | `/sleep/:id` | `EditSleepPage` |
@@ -356,6 +358,12 @@ Milk age color coding (green/yellow, by minutes since drinking) is shared betwee
 
 ### `SleepPage` per-day split
 Day/week views use `utils/sleepByDay.ts` (`buildDaySegments`) which splits sleep records and the awake gaps between completed sleeps at Oslo 00:00 so each day only shows its own sleep/awake time. Split segments show ⬅️ (continues from previous day) / ➡️ (continues into next day). Display-only — stored records and the item view are unchanged. The server's `GET /api/sleep/summary` computes `avgMs` using the same rule (a midnight-crossing sleep counts as active on both days).
+
+### `TodoPage` (`/todos`)
+
+- Fetches `GET /api/todos` via `useResource` (resource `todo`, live-synced); items shown oldest first with a ⬜/✅ toggle button (`PUT /api/todos/:id`) and strike-through when done
+- Bottom bar (sticky above the nav bar) is a `<form>`: `Input` + icon-only **➕** submit button (Enter also submits → `POST /api/todos`) + icon-only **🗑️** button (`DELETE /api/todos/done`, disabled when no items are done)
+- All buttons are icon-only; `Button` accepts an optional `title` prop (sets both the hover tooltip and `aria-label`)
 
 ### `MilestonePage` (`/milestones`) / `EditMilestonePage` (`/milestones/:id`)
 - Logs baby "firsts" — title, optional description, and a date-only `DateTimeInput` (`inputType="date"`) for when it happened (defaults to today, editable)

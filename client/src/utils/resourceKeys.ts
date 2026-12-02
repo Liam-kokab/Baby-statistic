@@ -5,7 +5,7 @@
  * matching cached entries (`utils/resourceCache.ts`) instead of everything. `pee`/`poop` share
  * the `nappy` key, matching the combined `/api/nappy` read route.
  */
-export type TResource = 'servedMilk' | 'drankMilk' | 'sleep' | 'nappy' | 'medicine' | 'pumping' | 'milestone';
+export type TResource = 'servedMilk' | 'drankMilk' | 'sleep' | 'nappy' | 'medicine' | 'pumping' | 'milestone' | 'todo';
 
 // Mirrors the server's `ROUTE_TO_RESOURCE` (server/src/index.ts) — maps a mutating request's
 // first `/api/<segment>` path piece to the resource it affects. `pee`/`poop` collapse into
@@ -21,6 +21,7 @@ const ROUTE_TO_RESOURCE: Partial<Record<string, TResource>> = {
   medicine: 'medicine',
   pumping: 'pumping',
   milestones: 'milestone',
+  todos: 'todo',
 };
 
 /**

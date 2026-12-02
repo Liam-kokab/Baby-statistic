@@ -2,6 +2,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+const apiTarget = process.env.API_TARGET ?? 'http://localhost:3000';
+
 export default defineConfig({
   plugins: [react()],
   define: {
@@ -13,9 +15,9 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'http://localhost:3000',
+      '/api': apiTarget,
       '/ws': {
-        target: 'ws://localhost:3000',
+        target: apiTarget.replace('http', 'ws'),
         ws: true,
       },
     },

@@ -19,6 +19,7 @@ common/
     poop.ts         # poop types (TPoopDb, TPoop, TPostPoop)
     pumping.ts      # pumping types (TPumpingDb, TPumping, TPostPumping)
     milestone.ts    # milestone types (TMilestoneDb, TMilestone, TPostMilestone, TUpdateMilestone)
+    todo.ts         # to-do types (TTodoDb, TTodo, TPostTodo, TUpdateTodo)
     summaries.ts    # summary types (TDrankMilkSummary, TDrankMilkTodayStats, TSleepSummary, TNappySummary, TPumpingSummary)
     home.ts         # aggregated Home/always-on-display types (THomeSummary, TAlwaysOnDisplayData)
     appEvents.ts    # app_events types (TAppEventId, TAppEventDb, TAppEvent, TBackupStatus, TPostBackupStatus)
@@ -118,6 +119,14 @@ Each DB table has its own type file with three types:
 | `TMilestone` | App type — camelCase: `id`, `title`, `description`, `occurredAt` (`YYYY-MM-DD`), `createdAt` |
 | `TPostMilestone` | POST body — `title`, `description?`, `occurredAt?` (`YYYY-MM-DD`, defaults to today's date if omitted) |
 | `TUpdateMilestone` | PUT body — `title?`, `description?`, `occurredAt?` (`YYYY-MM-DD`, partial update) |
+
+### `todo.ts`
+| Type | Description |
+|---|---|
+| `TTodoDb` | DB row — `id`, `text`, `is_done` (0/1), `baby_id`, `created_by`, `created_at` |
+| `TTodo` | App type — `id`, `text`, `isDone`, `createdAt` |
+| `TPostTodo` | POST body — `text` |
+| `TUpdateTodo` | PUT body — `isDone` |
 
 ### `TUtils.ts`
 | Type | Description |

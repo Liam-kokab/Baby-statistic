@@ -584,6 +584,21 @@ export const migrations: TMigration[] = [
       ALTER TABLE babies ADD COLUMN milk_yellow_minutes INTEGER NOT NULL DEFAULT 120;
     `,
   },
+  {
+    name: '022_todos',
+    up: `
+      CREATE TABLE IF NOT EXISTS todo (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        text       TEXT    NOT NULL,
+        is_done    INTEGER NOT NULL DEFAULT 0,
+        baby_id    INTEGER NOT NULL DEFAULT 1,
+        created_by INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_todo_baby_id ON todo(baby_id);
+    `,
+  },
 ];
 
 

@@ -1,0 +1,96 @@
+.content {
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin-bottom: -2.5rem;
+}
+
+.message,
+.errorMsg {
+  text-align: center;
+  padding: 2rem 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.errorMsg {
+  color: var(--color-primary-dark);
+  padding: 0.5rem 0;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 1;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 0.5rem 0.75rem;
+}
+
+.text,
+.textDone {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+}
+
+.textDone {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.iconBtn {
+  padding: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  min-width: unset;
+  min-height: unset;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Sticky offsets are measured from the scroll area's content edge, so the negative offset reaches into its bottom padding (which clears the navbar). */
+.addBar {
+  position: sticky;
+  bottom: -1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding: 0.5rem;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.inputWrap {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Lets scrollIntoView reach the true bottom, past the app content's bottom padding. */
+.bottomAnchor {
+  scroll-margin-bottom: calc(var(--navbar-height) + 1.5rem);
+}

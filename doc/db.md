@@ -54,6 +54,7 @@ A custom SQLite function `now_oslo()` is registered on the connection at startup
 | `017_milestones` | Creates `milestone` table (baby milestones/firsts: title, description, occurred_at) | all |
 | `018_app_events` | Creates `app_events` generic single-row-per-id status table (currently only `id='BACKUP'`) | all |
 | `019_api_keys` | Creates `api_keys` table (admin-issued Bearer-token credentials, hashed with SHA-256) | all |
+| `022_todos` | Creates `todo` table (per-baby to-do list: text, is_done) | all |
 
 
 `002_seed_test_data` and `004_clear_test_data` are conditionally included in the migrations array based on `process.env.NODE_ENV`, so they never cross-pollute environments.
@@ -138,6 +139,16 @@ A custom SQLite function `now_oslo()` is registered on the connection at startup
 | `baby_id` | INTEGER | which baby |
 | `created_by` | INTEGER | which user created it |
 | `created_at` | TEXT | Oslo local datetime — when the record was logged |
+
+### `todo` (migration `022_todos`)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER PK | autoincrement |
+| `text` | TEXT | to-do item text |
+| `is_done` | INTEGER | `0` = open, `1` = done |
+| `baby_id` | INTEGER | which baby |
+| `created_by` | INTEGER | which user created it |
+| `created_at` | TEXT | Oslo local datetime |
 
 ### `prediction_log` (migration `011_prediction_logs`)
 | Column             | Type            | Notes                                                                                                                                                                                                                             |
