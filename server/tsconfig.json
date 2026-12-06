@@ -9,6 +9,7 @@
     "rootDir": "src",
     "sourceMap": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/prediction/data.ts", "src/prediction/backtest.ts", "src/prediction/backtest.test.ts", "src/prediction/fixtures"]
 }
 
