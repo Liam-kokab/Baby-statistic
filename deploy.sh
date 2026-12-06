@@ -109,6 +109,14 @@ rsync -a --delete "${RSYNC_EXCLUDES[@]}" "$STAGING_DIR"/ "$LIVE_DIR"/
 git reset -q "origin/${BRANCH}" || true
 
 echo "==> [5/5] Starting/restarting PM2 apps (downtime ends)"
+# Drop PM2 apps that ecosystem.config.js no longer defines (e.g. the standalone MCP app after
+# switching to the combined process). `pm2 stop ecosystem.config.js` ignores them, so they would
+# keep running and hold their ports (3001) against the new process.
+for app in baby-statistic-mcp ddns-keeper-healthcheck; do
+  if ! node -e "process.exit(require('./ecosystem.config.js').apps.some((a) => a.name === process.argv[1]) ? 0 : 1)" "$app"; then
+    npx pm2 delete "$app" 2>/dev/null || true
+  fi
+done
 npx pm2 startOrRestart ecosystem.config.js --update-env
 npx pm2 save
 
