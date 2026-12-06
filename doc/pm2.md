@@ -1,6 +1,6 @@
 # Process Management (PM2)
 
-Production runs under [PM2](https://pm2.keymetrics.io/), a Node.js process manager. PM2 keeps the server, MCP server, and a health-check watchdog alive, automatically restarting any of them on crash. `ddns-keeper` and its watchdog are optional (see below) and only registered when explicitly enabled.
+Production runs under [PM2](https://pm2.keymetrics.io/), a Node.js process manager. PM2 keeps the server, MCP server, and a single health-check watchdog alive, automatically restarting any of them on crash. `ddns-keeper` is optional (see below) and only registered when explicitly enabled.
 
 ## Files
 | File | Purpose |
@@ -13,14 +13,37 @@ Production runs under [PM2](https://pm2.keymetrics.io/), a Node.js process manag
 ## Managed Processes
 | Name | Script | Description |
 |---|---|---|
-| `baby-statistic-server` | `dist/index.js` | Express API + static client, internal port `3000` (nginx fronts public `80`/`443` in production — see `doc/nginx.md`) |
-| `baby-statistic-mcp` | `dist/mcp-server/index.js` | MCP server (SSE), port `3001`. Talks to the API via `BABY_API_URL=http://localhost:3000` — must point at the server's internal port, **not** `80` (nginx's port-80 block only redirects to HTTPS, it doesn't proxy the API) |
-| `baby-statistic-healthcheck` | `healthcheck.js` | Watchdog — see below |
-| `ddns-keeper` *(optional)* | `ddns-keeper/dist/index.js` | Domeneshop DDNS updater + health/metrics HTTP server, port `3010` — see `doc/ddns-keeper.md`. Only registered when `DDNS_ENABLED=true` is set in the repo-root `.env` |
-| `ddns-keeper-healthcheck` *(optional)* | `healthcheck.js` | Watchdog for `ddns-keeper`, polls `http://localhost:3010/health`. Only registered alongside `ddns-keeper` |
+| `baby-statistic-server` | `combined.js` (default) or `dist/index.js` | Express API + static client, internal port `3000` (nginx fronts public `80`/`443` in production — see `doc/nginx.md`). By default `combined.js` also loads the MCP server (below) into the same Node process — see "Memory usage" |
+| `baby-statistic-mcp` *(only when `MCP_COMBINED=false`)* | `dist/mcp-server/index.js` | MCP server (SSE), port `3001`. Talks to the API via `BABY_API_URL=http://localhost:3000` — must point at the server's internal port, **not** `80` (nginx's port-80 block only redirects to HTTPS, it doesn't proxy the API) |
+| `baby-statistic-healthcheck` | `healthcheck.js` | Single watchdog for every service (server, plus `ddns-keeper` when enabled) — see below |
+| `ddns-keeper` *(optional)* | `ddns-keeper/dist/index.js` | Domeneshop DDNS updater + health/metrics HTTP server, port `3010` — see `doc/ddns-keeper.md`. Only registered when `DDNS_ENABLED=true` is set in the repo-root `.env`; its `/health` endpoint is then added to the shared watchdog's checks |
+
+## Memory usage
+
+Measured on a Windows dev machine with `npm run bench:ram` (total working set of server + mcp + healthcheck; relative deltas matter, not absolutes):
+
+| | Startup | Under load | Idle after load | Throughput |
+|---|---|---|---|---|
+| Original (separate server + mcp, default flags) | 196 MB | 389 MB | 276 MB | baseline |
+| Separate server + mcp, no flags (re-run) | 197 MB | 393 MB | 229 MB | 226 rps, seq p50 0.85 ms |
+| **Server and mcp in one process, no heap flags (current default)** | **137 MB** | **330 MB** | **236 MB** | 225 rps, seq p50 0.85 ms |
+
+What is applied (in `ecosystem.config.js`):
+- V8 heap limits (`--max-old-space-size`, `--max-semi-space-size`) and lazy-loading `pm2` in the healthcheck were tried and deliberately **not kept** — combining the processes saves enough. `--optimize-for-size` and a 1 MB young generation were also tried and rejected — they slowed requests.
+- `combined.js` loads `dist/index.js` and `dist/mcp-server/index.js` into one Node process (one runtime instead of two, ~65 MB). The ports and the HTTP hop from MCP to the API are unchanged. Trade-off: a crash/restart of the API also restarts MCP. Set `MCP_COMBINED=false` in `.env` to go back to two PM2 apps.
+
+Not done: lazy-loading `swagger-ui-express` (~9 MB) — it would make the first `/api-docs` hit slower for a small gain.
+
+### Re-running the benchmark
+```
+npm run build -w server && npm run build -w mcp-server
+npm run bench:ram -- --label mytest [--combined] [--node-args "--max-old-space-size=128"] [--env KEY=VALUE] [--load-seconds 20] [--idle-seconds 30] [--settle-seconds 8] [--ddns]
+npm run bench:ram:compare -- baseline mytest
+```
+`scripts/ram-bench/ram-bench.js` starts the services on ports 3100/3101 with a throwaway DB, samples memory at **startup**, **under load** (end + peak) and **idle after load**, and reports throughput/latency so speed regressions show up. Results are saved to `scripts/ram-bench/results/<label>.json` (git-ignored); `compare.js` prints them side by side.
 
 ## Enabling/Disabling ddns-keeper
-`ddns-keeper` is off by default — most deployments don't need DNS updating. `ecosystem.config.js` loads the repo-root `.env` (via `dotenv`) at config-evaluation time and only pushes the `ddns-keeper`/`ddns-keeper-healthcheck` app entries onto its `apps` array when `DDNS_ENABLED=true`:
+`ddns-keeper` is off by default — most deployments don't need DNS updating. `ecosystem.config.js` loads the repo-root `.env` (via `dotenv`) at config-evaluation time and only pushes the `ddns-keeper` app entry (and its health check) when `DDNS_ENABLED=true`:
 ```dotenv
 # .env
 DDNS_ENABLED=true
@@ -40,17 +63,19 @@ Each app also declares an explicit `out_file` / `error_file` (under `logs/` at t
 
 To avoid false positives around startup/restart timing, checks are skipped entirely during a **grace period** (`HEALTHCHECK_GRACE_MS`, default `20000`) right after the healthcheck process itself starts, and again immediately after it triggers a restart — this gives the target process (migrations, admin seed, etc.) time to actually finish booting before being judged unhealthy.
 
-`healthcheck.js` is fully driven by environment variables, so it's reused as-is for a second watchdog process (`ddns-keeper-healthcheck`) that polls `ddns-keeper`'s `GET /health` endpoint instead of the main server's `/api/ping` — no code changes needed, just a second `ecosystem.config.js` entry with different env values.
+`healthcheck.js` is a single PM2 process that watches **all** services. Its checks come from `HEALTHCHECK_CHECKS` (a JSON array built in `ecosystem.config.js`: `{ url, target, intervalMs, maxFailures, timeoutMs, graceMs }` per service). It always checks the server; when `DDNS_ENABLED=true` it also checks `ddns-keeper`'s `GET /health`. Each check keeps its own failure counter and grace period and restarts only its own target. If `HEALTHCHECK_CHECKS` is unset it falls back to one check from the single-service env vars below.
 
 | Env var | Default | Description |
 |---|---|---|
-| `HEALTHCHECK_URL` | `http://localhost:3000/api/ping` | Endpoint polled for health |
-| `HEALTHCHECK_TARGET` | `baby-statistic-server` | PM2 app name to restart when unhealthy |
-| `HEALTHCHECK_INTERVAL_MS` | `30000` | Poll interval |
-| `HEALTHCHECK_MAX_FAILURES` | `3` | Consecutive failures before restarting |
-| `HEALTHCHECK_TIMEOUT_MS` | `15000` | Per-request timeout before counting as a failure |
-| `HEALTHCHECK_GRACE_MS` | `300000` | Checks are skipped for this long after process start and after each triggered restart |
+| `HEALTHCHECK_CHECKS` | *(unset)* | JSON array of checks (see above); overrides `HEALTHCHECK_URL`/`HEALTHCHECK_TARGET` |
+| `HEALTHCHECK_URL` | `http://localhost:3000/api/ping` | Endpoint polled (single-check fallback) |
+| `HEALTHCHECK_TARGET` | `baby-statistic-server` | PM2 app name to restart when unhealthy (single-check fallback) |
+| `HEALTHCHECK_INTERVAL_MS` | `30000` | Default poll interval per check |
+| `HEALTHCHECK_MAX_FAILURES` | `3` | Default consecutive failures before restarting |
+| `HEALTHCHECK_TIMEOUT_MS` | `8000` | Default per-request timeout before counting as a failure |
+| `HEALTHCHECK_GRACE_MS` | `20000` | Default time checks are skipped after process start and after each triggered restart |
 
+`ecosystem.config.js` sets the server check to a 15s timeout and 5 min grace.
 The production defaults in `ecosystem.config.js` are tuned for weaker production hardware, where migrations + admin seed + first `listen()` can take much longer than on a dev machine — hence the 5 min grace period (up from a 20s default) and 15s per-request timeout, so the healthcheck doesn't restart a server that simply hasn't finished booting yet.
 
 ## Starting / Restarting Everything

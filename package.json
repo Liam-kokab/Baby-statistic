@@ -25,6 +25,8 @@
     "pm2:delete": "pm2 delete ecosystem.config.js",
     "pm2:status": "pm2 status",
     "pm2:logs": "pm2 logs",
+    "bench:ram": "node scripts/ram-bench/ram-bench.js",
+    "bench:ram:compare": "node scripts/ram-bench/compare.js",
     "setup:autostart": "bash scripts/setup-autostart.sh",
     "deploy": "bash deploy.sh",
     "lint": "eslint .",

@@ -112,6 +112,7 @@ The server runs as a single PM2 fork process (see `ecosystem.config.js` — no c
 | `npm run dev:server` | nodemon server only |
 | `npm start` | Build then start server + MCP server + healthcheck under PM2 |
 | `npm run restart` | Restart all PM2-managed apps |
+| `npm run bench:ram -- --label <name>` | RAM benchmark of all services at startup / under load / idle (see `doc/pm2.md` → "Memory usage"); compare runs with `npm run bench:ram:compare -- <a> <b>` |
 | `npm run lint` (root) | Runs `eslint .` across every workspace |
 | `npm test` (root) | Runs `server`, `client`, and `ddns-keeper` test suites (each via Vitest) |
 | `npm run lint` / `npm test` (in `server/`) | `eslint src` / `vitest run` scoped to the server package |

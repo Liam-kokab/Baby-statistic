@@ -78,7 +78,7 @@ Binds to `localhost` only (`HTTP_PORT`, default `3000`; `3010` in this repo's `e
 
 ## Integration With This Repo
 - **npm workspace**: added to root `package.json` `workspaces`; `npm run build` builds it alongside `client`/`server`/`mcp-server`. Standalone scripts: `npm run dev:ddns`, `npm run build:ddns`.
-- **PM2** (`ecosystem.config.js`): two extra apps, gated behind `DDNS_ENABLED=true` — `ddns-keeper` (the service itself, port 3010) and `ddns-keeper-healthcheck` (reuses the existing generic `healthcheck.js`, pointed at `http://localhost:3010/health`). See `doc/pm2.md`.
+- **PM2** (`ecosystem.config.js`): one extra app gated behind `DDNS_ENABLED=true` — `ddns-keeper` (the service itself, port 3010). Its `/health` endpoint is added as a second check to the shared `healthcheck.js` watchdog. See `doc/pm2.md`.
 - **Independent deployment**: `ddns-keeper/` also ships its own systemd unit/timer for deployments that don't use this repo's PM2 setup at all.
 
 ## Testing

@@ -37,3 +37,6 @@ logs
 /server-dev.log
 
 server/src/prediction/fixtures/
+
+# RAM benchmark results
+scripts/ram-bench/results/
