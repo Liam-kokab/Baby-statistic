@@ -108,16 +108,17 @@ rsync -a --delete "${RSYNC_EXCLUDES[@]}" "$STAGING_DIR"/ "$LIVE_DIR"/
 # the working tree already matches, so no files are touched).
 git reset -q "origin/${BRANCH}" || true
 
-echo "==> [5/5] Starting/restarting PM2 apps (downtime ends)"
-# Drop PM2 apps that ecosystem.config.js no longer defines (e.g. the standalone MCP app after
-# switching to the combined process). `pm2 stop ecosystem.config.js` ignores them, so they would
-# keep running and hold their ports (3001) against the new process.
+echo "==> [5/5] Starting PM2 apps (downtime ends)"
+# `pm2 restart`/`startOrRestart` keeps an existing app's old script path, so a changed `script`
+# (e.g. dist/index.js -> combined.js) would be ignored, and apps that ecosystem.config.js no longer
+# defines (e.g. the standalone baby-statistic-mcp) are untouched by `pm2 stop ecosystem.config.js`
+# and would keep holding their ports. Everything is stopped already, so delete every managed app
+# (current and retired) and start fresh from the config.
 for app in baby-statistic-mcp ddns-keeper-healthcheck; do
-  if ! node -e "process.exit(require('./ecosystem.config.js').apps.some((a) => a.name === process.argv[1]) ? 0 : 1)" "$app"; then
-    npx pm2 delete "$app" 2>/dev/null || true
-  fi
+  npx pm2 delete "$app" 2>/dev/null || true
 done
-npx pm2 startOrRestart ecosystem.config.js --update-env
+npx pm2 delete ecosystem.config.js 2>/dev/null || true
+npx pm2 start ecosystem.config.js --update-env
 npx pm2 save
 
 echo "==> Done. Current PM2 status:"
