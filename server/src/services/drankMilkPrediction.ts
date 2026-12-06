@@ -1,6 +1,7 @@
 import type { TDrankMilk } from 'baby-statistic-common';
 import { drankMilkRepository } from '../repositories/drankMilkRepository';
 import { toOsloLocal } from '../utils/time';
+import { predictNextFeedAmount } from '../prediction/production';
 
 
 const msPerDay = 24 * 60 * 60 * 1000;
@@ -219,10 +220,12 @@ const getSuggestedNextDrinkDetails = (babyId: number): TSuggestionDetails => {
     { value: suggestBasedOnSixHour, weight: 1.0 },
   ]) ?? 0;
 
-  const reducedValue = reduceSuggestionToAvoidWaste(data, combined);
+  const legacy = roundToStep(reduceSuggestionToAvoidWaste(data, combined), 10);
+  // kNN over similar past feeds (time of day, gap, sleep, ...); falls back to the legacy bucket method
+  const knnValue = predictNextFeedAmount(babyId);
 
   return {
-    suggestion: roundToStep(reducedValue, 10),
+    suggestion: knnValue ?? legacy,
     raw: roundToStep(combined, 10),
     suggestBasedOnTwoHour: roundToStep(suggestBasedOnTwoHour, 10),
     suggestBasedOnFourHour: roundToStep(suggestBasedOnFourHour, 10),

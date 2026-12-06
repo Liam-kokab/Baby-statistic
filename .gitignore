@@ -35,3 +35,5 @@ logs
 
 /mcp-dev.log
 /server-dev.log
+
+server/src/prediction/fixtures/
