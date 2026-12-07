@@ -29,6 +29,22 @@ export type TBabyDb = {
   created_at: string;
   milk_green_minutes: number;
   milk_yellow_minutes: number;
+  date_of_birth: string | null;
+  sex: TBabySex | null;
+  birth_weight_g: number | null;
+  gestational_weeks: number | null;
+  gestational_days: number | null;
+};
+
+export type TBabySex = 'girl' | 'boy';
+
+/** Facts about the baby, all optional. Gestational age is the age at birth (weeks + days), e.g. 40+0 at term. */
+export type TBabyProfile = {
+  dateOfBirth: string | null;
+  sex: TBabySex | null;
+  birthWeightGrams: number | null;
+  gestationalWeeks: number | null;
+  gestationalDays: number | null;
 };
 
 /** Minutes since last milk: < greenMinutes = green, < yellowMinutes = yellow, otherwise default colour (defaults 90 / 120). */

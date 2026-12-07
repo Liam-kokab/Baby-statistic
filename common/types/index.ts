@@ -1,5 +1,5 @@
 export type { TServedMilkDb, TServedMilk, TPostServedMilk, TCreateServedMilk, TServedMilkStatus, TServedMilkTotal } from './servedMilk';
-export type { TUserRole, TUserConfig, TUserDb, TUser, TBabyDb, TBaby, TMilkColorSettings, TRefreshTokenDb, TLoginRequest, TLoginResponse, TRefreshResponse, TJwtPayload, TAdminCreateUser, TAdminCreateBaby, TUpdateMeRequest, TAdminUpdateUser } from './auth';
+export type { TUserRole, TUserConfig, TUserDb, TUser, TBabyDb, TBaby, TBabySex, TBabyProfile, TMilkColorSettings, TRefreshTokenDb, TLoginRequest, TLoginResponse, TRefreshResponse, TJwtPayload, TAdminCreateUser, TAdminCreateBaby, TUpdateMeRequest, TAdminUpdateUser } from './auth';
 export type { TDrankMilkDb, TDrankMilk, TPostDrankMilk, TDrankMilkSource } from './drankMilk';
 export type { TSleepDb, TSleep, TPostSleep } from './sleep';
 export type { TPeeDb, TPee, TPostPee } from './pee';
@@ -12,6 +12,7 @@ export type { TMilestoneDb, TMilestone, TPostMilestone, TUpdateMilestone } from 
 export type { TTodoDb, TTodo, TPostTodo, TUpdateTodo } from './todo';
 export type { THomeSummary, TAlwaysOnDisplayData } from './home';
 export type { TAppEventId, TAppEventDb, TAppEvent, TBackupStatus, TPostBackupStatus } from './appEvents';
+export type { TChatRole, TChatMessageDb, TChatMessage, TChatConversation, TChatConversationWithMessages, TPostChat, TUpdateChatMessage, TChatReply, TChatRegenerateReply, TChatFlagRequest, TChatSettings, TChatSettingsResponse, TChatDataSource } from './chat';
 export type { TApiKeyDb, TApiKey, TCreateApiKeyRequest, TCreateApiKeyResponse } from './apiKey';
 
 

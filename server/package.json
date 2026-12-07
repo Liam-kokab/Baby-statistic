@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "baby-statistic-common": "*",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.0.1",

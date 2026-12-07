@@ -55,6 +55,14 @@ A custom SQLite function `now_oslo()` is registered on the connection at startup
 | `018_app_events` | Creates `app_events` generic single-row-per-id status table (currently only `id='BACKUP'`) | all |
 | `019_api_keys` | Creates `api_keys` table (admin-issued Bearer-token credentials, hashed with SHA-256) | all |
 | `022_todos` | Creates `todo` table (per-baby to-do list: text, is_done) | all |
+| `023_chat` | Creates `chat_conversation` and `chat_message` tables (OpenRouter chat history) | all |
+| `024_chat_flags_settings` | Adds `chat_conversation.is_flagged` and the per-baby `chat_settings` table | all |
+| `025_chat_settings_reasoning` | Adds `chat_settings.reasoning` (default 0) | all |
+| `026_chat_settings_baby_data` | Adds `chat_settings.baby_data` (default 0) | all |
+| `027_chat_settings_web_search` | Adds `chat_settings.web_search` (default 0) | all |
+| `030_chat_settings_data_sources` | Adds `chat_settings.data_sources` (comma-separated categories; NULL = all) | all |
+| `029_chat_message_reasoning` | Adds `chat_message.reasoning` (the model's thinking text, nullable) | all |
+| `028_baby_profile` | Adds nullable `babies.date_of_birth`, `sex`, `birth_weight_g`, `gestational_weeks`, `gestational_days` | all |
 
 
 `002_seed_test_data` and `004_clear_test_data` are conditionally included in the migrations array based on `process.env.NODE_ENV`, so they never cross-pollute environments.
@@ -149,6 +157,15 @@ A custom SQLite function `now_oslo()` is registered on the connection at startup
 | `baby_id` | INTEGER | which baby |
 | `created_by` | INTEGER | which user created it |
 | `created_at` | TEXT | Oslo local datetime |
+
+### `chat_conversation` / `chat_message` (migration `023_chat`)
+Per-baby AI chat history. Only the 5 newest conversations per baby are kept (older ones are deleted when a new one is created); each conversation holds at most 20 messages.
+
+| Table | Columns |
+|---|---|
+| `chat_conversation` | `id` PK, `baby_id`, `created_at` |
+| `chat_message` | `id` PK, `conversation_id` → `chat_conversation.id`, `role` (`user`\|`assistant`), `content`, `reasoning` (nullable), `created_at` |
+| `chat_settings` | `baby_id` PK, `model`, `max_tokens`, `reasoning` (0/1), `baby_data` (0/1), `web_search` (0/1), `data_sources` (comma list, NULL = all) — per-baby chat settings |
 
 ### `prediction_log` (migration `011_prediction_logs`)
 | Column             | Type            | Notes                                                                                                                                                                                                                             |

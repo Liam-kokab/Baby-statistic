@@ -5,6 +5,7 @@ import { requireUser } from '../middleware/requireAdmin';
 import { userRepository } from '../repositories/userRepository';
 import { babyRepository } from '../repositories/babyRepository';
 import { apiKeyService } from '../services/apiKeyService';
+import { babyProfileService, BabyProfileError } from '../services/babyProfileService';
 import { bodyAs } from '../utils/bodyAs';
 
 const router = Router();
@@ -50,6 +51,34 @@ router.put('/milk-colors', (req: Request, res: Response): void => {
     return;
   }
   res.json(baby);
+});
+
+// GET /api/baby/profile — facts about the baby (date of birth, sex, birth weight, gestational age)
+router.get('/profile', (req: Request, res: Response): void => {
+  const profile = babyProfileService.get(req.user!.babyId!);
+  if (!profile) {
+    res.status(404).json({ error: 'Baby not found' });
+    return;
+  }
+  res.json(profile);
+});
+
+// PUT /api/baby/profile — replace the profile; omitted/empty fields are cleared
+router.put('/profile', (req: Request, res: Response): void => {
+  try {
+    const profile = babyProfileService.update(req.user!.babyId!, bodyAs<Record<string, unknown>>(req));
+    if (!profile) {
+      res.status(404).json({ error: 'Baby not found' });
+      return;
+    }
+    res.json(profile);
+  } catch (err) {
+    if (err instanceof BabyProfileError) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
+    throw err;
+  }
 });
 
 // POST /api/baby/invite — add another user to your baby by username

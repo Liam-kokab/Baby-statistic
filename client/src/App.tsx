@@ -21,6 +21,8 @@ import SettingsPage from './pages/SettingsPage/SettingsPage';
 import MilestonePage from './pages/MilestonePage/MilestonePage';
 import EditMilestonePage from './pages/EditMilestonePage/EditMilestonePage';
 import TodoPage from './pages/TodoPage/TodoPage';
+import ChatPage from './pages/ChatPage/ChatPage';
+import ChatConversationPage from './pages/ChatConversationPage/ChatConversationPage';
 import AdminBabiesPage from './pages/AdminBabiesPage/AdminBabiesPage';
 import AdminUsersPage from './pages/AdminUsersPage/AdminUsersPage';
 import AdminApiKeysPage from './pages/AdminApiKeysPage/AdminApiKeysPage';
@@ -60,6 +62,8 @@ const App = () => {
           <Route path="/milestones" element={<ProtectedRoute><MilestonePage /></ProtectedRoute>} />
           <Route path="/milestones/:id" element={<ProtectedRoute><EditMilestonePage /></ProtectedRoute>} />
           <Route path="/todos" element={<ProtectedRoute><TodoPage /></ProtectedRoute>} />
+          <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
+          <Route path="/chat/:id" element={<ProtectedRoute><ChatConversationPage /></ProtectedRoute>} />
           <Route path="/white-noise" element={<ProtectedRoute><WhiteNoisePage /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />

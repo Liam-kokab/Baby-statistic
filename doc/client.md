@@ -373,8 +373,22 @@ Day/week views use `utils/sleepByDay.ts` (`buildDaySegments`) which splits sleep
 - **✏️ edit** button per card navigates to `EditMilestonePage` (`PUT`/`DELETE /api/milestones/:id`)
 - Delete requires a `window.confirm(...)` before calling the API, matching `AdminBabiesPage`/`AdminUsersPage`
 
+### `ChatPage` (`/chat`) / `ChatConversationPage` (`/chat/:id`)
+- `ChatPage` is the chat manager: **New chat** button (→ `/chat/new`), list of conversations from `GET /api/chat/:babyId/conversations` (preview, date, message count), ⭐/☆ flag toggle (`PUT .../conversations/:id/flag`; 409 → `CHAT_FLAG_LIMIT`) and delete (`window.confirm`). Max 5 unflagged chats are kept (older are pruned server-side); max 2 can be flagged
+- `ChatConversationPage` shows message bubbles with inline edit, delete, and regenerate (assistant only); back button returns to the manager. `id === 'new'` starts a chat on the first send and then replaces the URL with `/chat/<id>`. Replies are not streamed; an optimistic user message and a "thinking" bubble are shown while waiting
+- The `babyId` in the URL comes from `authStore.getUser()?.babyId`
+
+### `ChatSettingsEditor` (`components/ChatSettingsEditor/`)
+Used in the Settings **Chat** tab. Native `<select>` for one of 5 free models and a `Toggle` for max tokens (64/128/256/512, default 256) a `Toggle` for Reasoning (off by default) a `Toggle` for Baby data (with per-category checkboxes for feeding, sleep, nappies, pumping, medicine and milestones, shown when on) and a `Toggle` for Web search (both off by default); auto-saves via `PUT /api/chat/:babyId/settings` (settings are per baby).
+
+### `BabyProfileEditor` (`components/BabyProfileEditor/`)
+Used in the Settings **👶 Baby** tab. Form for date of birth, sex, birth weight (g) and gestational age at birth (weeks + days); saved with a **Save** button via `PUT /api/baby/profile`. The chat assistant gets these facts (plus the computed current/corrected age) in its system prompt.
+
+### `ChatMessageText` (`components/ChatMessageText/`)
+Renders chat message text; every URL (including markdown links) becomes a compact favicon link (`<origin>/favicon.ico`, 🌐 fallback). Hover shows only the hostname; click opens the full URL in a new tab. Assistant messages are rendered as markdown (`react-markdown`, `markdown` prop); user messages stay plain text.
+
 ### `SettingsPage` (`/settings`)
-Uses the `Tabs` component to split settings into five tabs (state kept local to the page, no routing):
+Uses the `Tabs` component to split settings into tabs (state kept local to the page, no routing). The **👶 Baby** tab (`SETTINGS_TAB_BABY`) renders `BabyProfileEditor`. The **💬 Chat** tab (`SETTINGS_TAB_CHAT`) renders `ChatSettingsEditor`. The remaining tabs:
 - **👤 Account** (`SETTINGS_TAB_ACCOUNT`): self-service profile management via `PATCH /api/auth/me`, available to both `user` and `admin` roles:
   - Display name + username fields (`Input` component), saved together via **"Save profile"** (`Button`, uses `useActionFeedback` for loading/success/error state)
   - Change-password sub-form: current password + new password + confirm (all `Input type="password"`), saved via **"Change password"**; validated client-side (new password ≥ 8 chars, confirmation must match) before calling the API

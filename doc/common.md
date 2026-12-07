@@ -11,7 +11,7 @@ Holds TypeScript types and shared runtime utilities used across `client` and `se
 common/
   types/
     index.ts        # barrel re-export of all types
-    auth.ts         # auth types (TUser, TBaby, TJwtPayload, TLoginRequest, TLoginResponse, ...)
+    auth.ts         # auth types (TUser, TBaby, TBabyProfile, TBabySex, TJwtPayload, TLoginRequest, TLoginResponse, ...)
     servedMilk.ts   # served_milk types (TServedMilkDb, TServedMilk, TPostServedMilk)
     drankMilk.ts    # drank_milk types (TDrankMilkDb, TDrankMilk, TPostDrankMilk)
     sleep.ts        # sleep types (TSleepDb, TSleep, TPostSleep)
@@ -20,6 +20,7 @@ common/
     pumping.ts      # pumping types (TPumpingDb, TPumping, TPostPumping)
     milestone.ts    # milestone types (TMilestoneDb, TMilestone, TPostMilestone, TUpdateMilestone)
     todo.ts         # to-do types (TTodoDb, TTodo, TPostTodo, TUpdateTodo)
+    chat.ts         # chat types (TChatRole, TChatMessageDb, TChatMessage, TChatConversation, TPostChat, TChatReply)
     summaries.ts    # summary types (TDrankMilkSummary, TDrankMilkTodayStats, TSleepSummary, TNappySummary, TPumpingSummary)
     home.ts         # aggregated Home/always-on-display types (THomeSummary, TAlwaysOnDisplayData)
     appEvents.ts    # app_events types (TAppEventId, TAppEventDb, TAppEvent, TBackupStatus, TPostBackupStatus)
@@ -127,6 +128,19 @@ Each DB table has its own type file with three types:
 | `TTodo` | App type — `id`, `text`, `isDone`, `createdAt` |
 | `TPostTodo` | POST body — `text` |
 | `TUpdateTodo` | PUT body — `isDone` |
+
+### `chat.ts`
+| Type | Description |
+|---|---|
+| `TChatRole` | `'user' \| 'assistant'` |
+| `TChatMessageDb` / `TChatMessage` | DB row / app message (`id`, `conversationId`, `role`, `content`, `reasoning`, `createdAt`) |
+| `TChatConversation` | `id`, `babyId`, `createdAt`, `messageCount`, `isFlagged`, `preview` |
+| `TChatSettings` / `TChatSettingsResponse` | `model`, `maxTokens`, `reasoning`, `babyData`, `dataSources` (`TChatDataSource[]`: `milk`, `sleep`, `nappy`, `pumping`, `medicine`, `milestones`), `webSearch` (+ `availableModels`, `availableMaxTokens`, `availableDataSources`) |
+| `TPostChat` | POST body — `message` (baby/conversation come from the URL) |
+| `TChatReply` | Response — `conversationId`, `reply` (`TChatMessage`), `model` |
+| `TChatConversationWithMessages` | `conversation`, `messages` |
+| `TUpdateChatMessage` | PUT body — `content` |
+| `TChatRegenerateReply` | Response — `message`, `model` |
 
 ### `TUtils.ts`
 | Type | Description |

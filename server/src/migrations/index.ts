@@ -599,7 +599,70 @@ export const migrations: TMigration[] = [
       CREATE INDEX IF NOT EXISTS idx_todo_baby_id ON todo(baby_id);
     `,
   },
-];
+  {
+    name: '023_chat',
+    up: `
+      CREATE TABLE IF NOT EXISTS chat_conversation (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        baby_id    INTEGER NOT NULL,
+        created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS chat_message (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        conversation_id INTEGER NOT NULL REFERENCES chat_conversation(id) ON DELETE CASCADE,
+        role            TEXT    NOT NULL CHECK (role IN ('user', 'assistant')),
+        content         TEXT    NOT NULL,
+        created_at      TEXT    NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_chat_conversation_baby_id ON chat_conversation(baby_id);
+      CREATE INDEX IF NOT EXISTS idx_chat_message_conversation_id ON chat_message(conversation_id);
+    `,
+  },
+  {
+   name: '024_chat_flags_settings',
+   up: `
+     ALTER TABLE chat_conversation ADD COLUMN is_flagged INTEGER NOT NULL DEFAULT 0;
+
+     CREATE TABLE IF NOT EXISTS chat_settings (
+       baby_id    INTEGER PRIMARY KEY,
+       model      TEXT    NOT NULL,
+       max_tokens INTEGER NOT NULL
+     );
+   `,
+  },
+  {
+    name: '025_chat_settings_reasoning',
+    up: `ALTER TABLE chat_settings ADD COLUMN reasoning INTEGER NOT NULL DEFAULT 0;`,
+  },
+      {
+        name: '026_chat_settings_baby_data',
+        up: `ALTER TABLE chat_settings ADD COLUMN baby_data INTEGER NOT NULL DEFAULT 0;`,
+      },
+      {
+        name: '027_chat_settings_web_search',
+        up: `ALTER TABLE chat_settings ADD COLUMN web_search INTEGER NOT NULL DEFAULT 0;`,
+      },
+      {
+        name: '028_baby_profile',
+        up: `
+          ALTER TABLE babies ADD COLUMN date_of_birth TEXT;
+          ALTER TABLE babies ADD COLUMN sex TEXT;
+          ALTER TABLE babies ADD COLUMN birth_weight_g INTEGER;
+          ALTER TABLE babies ADD COLUMN gestational_weeks INTEGER;
+          ALTER TABLE babies ADD COLUMN gestational_days INTEGER;
+        `,
+      },
+      {
+        name: '029_chat_message_reasoning',
+        up: `ALTER TABLE chat_message ADD COLUMN reasoning TEXT;`,
+      },
+      {
+        name: '030_chat_settings_data_sources',
+        up: `ALTER TABLE chat_settings ADD COLUMN data_sources TEXT;`,
+      },
+    ];
 
 
 

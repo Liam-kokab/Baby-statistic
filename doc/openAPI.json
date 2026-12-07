@@ -323,6 +323,35 @@
         }
       }
     },
+    "/api/baby/profile": {
+      "get": {
+        "tags": ["Baby"],
+        "summary": "Get facts about the current user's baby",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BabyProfile" } } }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["Baby"],
+        "summary": "Replace the baby's profile (omitted or null fields are cleared)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BabyProfile" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BabyProfile" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
     "/api/baby/invite": {
       "post": {
         "tags": ["Baby"],
@@ -1344,6 +1373,147 @@
         }
       }
     },
+    "/api/chat/{babyId}/conversations": {
+      "parameters": [{ "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" }, "description": "Must equal the authenticated user's baby id (else 403)" }],
+      "get": {
+        "tags": ["Chat"],
+        "summary": "List the baby's conversations (max 5, newest first)",
+        "responses": { "200": { "description": "Conversations with messageCount" }, "401": { "description": "Unauthorized" }, "403": { "description": "Wrong baby" } }
+      },
+      "post": {
+        "tags": ["Chat"],
+        "summary": "Start a conversation with a first message and get a short AI reply",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["message"], "properties": { "message": { "type": "string", "maxLength": 2000 } } } } }
+        },
+        "responses": {
+          "201": { "description": "{ conversationId, reply, model }" },
+          "400": { "description": "Invalid input" },
+          "403": { "description": "Wrong baby" },
+          "502": { "description": "OpenRouter failure" }
+        }
+      }
+    },
+    "/api/chat/{babyId}/conversations/{id}": {
+      "parameters": [
+        { "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "get": {
+        "tags": ["Chat"],
+        "summary": "Get a conversation with its messages",
+        "responses": { "200": { "description": "{ conversation, messages }" }, "404": { "description": "Not found" } }
+      },
+      "delete": {
+        "tags": ["Chat"],
+        "summary": "Delete a conversation",
+        "responses": { "204": { "description": "Deleted" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/api/chat/{babyId}/settings": {
+      "parameters": [
+        { "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "get": {
+        "tags": ["Chat"],
+        "summary": "Get chat settings",
+        "responses": { "200": { "description": "{ model, maxTokens, reasoning, availableModels, availableMaxTokens }" } }
+      },
+      "put": {
+        "tags": ["Chat"],
+        "summary": "Update chat settings (any subset)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "model": { "type": "string" },
+                  "maxTokens": { "type": "integer", "enum": [64, 128, 256, 512] },
+                  "reasoning": { "type": "boolean", "description": "Let the model think first; adds ~1024 tokens of thinking headroom" },
+                  "babyData": { "type": "boolean", "description": "Let the assistant read this baby's data via the MCP server (read-only)" },
+                  "dataSources": { "type": "array", "items": { "type": "string", "enum": ["milk", "sleep", "nappy", "pumping", "medicine", "milestones"] }, "description": "Which kinds of data the assistant may read when babyData is on (default: all)" },
+                  "webSearch": { "type": "boolean", "description": "Let the assistant search a fixed list of trusted health sites (OpenRouter web search, small cost per search)" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated settings" }, "400": { "description": "Invalid value" } }
+      }
+    },
+    "/api/chat/{babyId}/conversations/{id}/flag": {
+      "parameters": [
+        { "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "put": {
+        "tags": ["Chat"],
+        "summary": "Flag or unflag a conversation (max 2 flagged; flagged are never pruned)",
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "isFlagged": { "type": "boolean" } } } } } },
+        "responses": { "200": { "description": "Updated conversation" }, "409": { "description": "Flag limit reached" } }
+      }
+    },
+    "/api/chat/{babyId}/conversations/{id}/messages": {
+      "parameters": [
+        { "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "post": {
+        "tags": ["Chat"],
+        "summary": "Send a message in a conversation and get a short AI reply",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["message"], "properties": { "message": { "type": "string", "maxLength": 2000 } } } } }
+        },
+        "responses": {
+          "200": { "description": "{ conversationId, reply, model }" },
+          "400": { "description": "Invalid input" },
+          "404": { "description": "Conversation not found" },
+          "409": { "description": "Conversation is full (20 messages)" },
+          "502": { "description": "OpenRouter failure" }
+        }
+      }
+    },
+    "/api/chat/{babyId}/conversations/{id}/messages/{messageId}": {
+      "parameters": [
+        { "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "messageId", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "put": {
+        "tags": ["Chat"],
+        "summary": "Edit the text of a user or assistant message (does not regenerate)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["content"], "properties": { "content": { "type": "string", "maxLength": 2000 } } } } }
+        },
+        "responses": { "200": { "description": "Updated message" }, "400": { "description": "Invalid input" }, "404": { "description": "Not found" } }
+      },
+      "delete": {
+        "tags": ["Chat"],
+        "summary": "Delete a single message (user or assistant)",
+        "responses": { "204": { "description": "Deleted" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/api/chat/{babyId}/conversations/{id}/messages/{messageId}/regenerate": {
+      "parameters": [
+        { "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "messageId", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "post": {
+        "tags": ["Chat"],
+        "summary": "Regenerate an assistant message in place from the messages before it",
+        "responses": {
+          "200": { "description": "{ message, model }" },
+          "400": { "description": "Not an assistant message or no preceding user message" },
+          "404": { "description": "Not found" },
+          "502": { "description": "OpenRouter failure" }
+        }
+      }
+    },
     "/api/todos": {
       "get": {
         "tags": ["Todos"],
@@ -1500,6 +1670,16 @@
           "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["id", "username", "name", "role", "babyId", "config", "createdAt"]
+      },
+      "BabyProfile": {
+        "type": "object",
+        "properties": {
+          "dateOfBirth": { "type": "string", "format": "date", "nullable": true },
+          "sex": { "type": "string", "enum": ["girl", "boy"], "nullable": true },
+          "birthWeightGrams": { "type": "integer", "minimum": 300, "maximum": 8000, "nullable": true },
+          "gestationalWeeks": { "type": "integer", "minimum": 20, "maximum": 45, "nullable": true },
+          "gestationalDays": { "type": "integer", "minimum": 0, "maximum": 6, "nullable": true }
+        }
       },
       "Baby": {
         "type": "object",

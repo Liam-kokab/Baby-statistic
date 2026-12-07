@@ -1,0 +1,147 @@
+.content {
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+  padding-bottom: 5rem;
+}
+
+.topBar {
+  display: flex;
+}
+
+.message,
+.error {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.message {
+  padding: 2rem 1rem;
+}
+
+.error {
+  color: var(--color-primary-dark);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.userRow,
+.assistantRow {
+  display: flex;
+}
+
+.userRow {
+  justify-content: flex-end;
+}
+
+.assistantRow {
+  justify-content: flex-start;
+}
+
+.userBubble,
+.assistantBubble {
+  max-width: 88%;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+}
+
+.userBubble {
+  background: var(--color-primary-light, var(--color-surface));
+}
+
+.assistantBubble {
+  background: var(--color-surface);
+}
+
+.text {
+  margin: 0;
+  font-size: 0.95rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.thinking {
+  margin-bottom: 0.4rem;
+}
+
+.thinkingSummary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.thinkingText {
+  margin: 0.3rem 0 0;
+  padding-left: 0.6rem;
+  border-left: 2px solid currentColor;
+  font-size: 0.82rem;
+  font-style: italic;
+  opacity: 0.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 14rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.iconBtn {
+  padding: 0;
+  width: 2rem;
+  height: 2rem;
+  min-width: unset;
+  min-height: unset;
+  border-radius: 50%;
+}
+
+.sendBar {
+  position: fixed;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: calc(var(--navbar-height) + 0.5rem);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.inputWrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.bottomAnchor {
+  scroll-margin-bottom: calc(var(--navbar-height) + 5rem);
+}

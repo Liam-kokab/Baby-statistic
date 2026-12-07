@@ -22,6 +22,9 @@ Loaded from a `.env` file (see `.env.example` at the repo root) via `server/src/
 | `BCRYPT_ROUNDS` | `12` | bcrypt salt rounds for password hashing |
 | `SEED_ADMIN_USERNAME` | — | Auto-create admin user on first startup if no admin exists |
 | `SEED_ADMIN_PASSWORD` | — | Password for the auto-created admin user |
+| `OPENROUTER_API_KEY` | — | OpenRouter API key for the chat endpoints (`/api/chat`); required for chat replies/regeneration |
+| `OPENROUTER_MODEL` | `google/gemma-4-31b-it:free` | Model slug used for chat. Free models only |
+| `MCP_URL` | `http://localhost:3001/sse` | MCP SSE endpoint the chat assistant uses when a baby's **Baby data** chat setting is on; only the tools of the categories selected in the `dataSources` setting are exposed (always `get_current_time`) |
 
 > ⚠️ `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` **must** be set to long random strings in production — if `NODE_ENV=production` and either is unset, the server **refuses to start** (throws at import time in `authService.ts`) rather than silently falling back to insecure hardcoded dev defaults. See `doc/auth.md`.
 
@@ -51,7 +54,7 @@ server/
       ...             # existing data routes
     repositories/
       userRepository.ts   # users + refresh_tokens
-      babyRepository.ts   # babies
+      babyRepository.ts   # babies (incl. profile columns)
       apiKeyRepository.ts # api_keys — findByHash used by the authenticate middleware fallback
       simpleEventRepositoryFactory.ts  # builds CRUD repository for "simple event" tables (pee, poop, pumping)
       ...             # existing data repositories (all now scoped by baby_id)
@@ -76,6 +79,7 @@ server/
 ## Simple Event Factories
 `pee`, `poop`, and `pumping` are structurally identical "timestamp-only" event tables (just `created_at` + the standard `baby_id`/`created_by` scoping columns). Rather than duplicating CRUD SQL/logic three times:
 - `repositories/simpleEventRepositoryFactory.ts` — `createSimpleEventRepository<TDb, T>(tableName)` returns `findAll`/`findLatest`/`findById`/`insert`/`update`/`delete`/`getBackup`, generic over the DB row and app-facing types.
+- `services/babyProfileService.ts` — validates/stores the baby profile (`/api/baby/profile`) and builds the one-sentence "Facts about this baby" line (age, corrected age if premature) that `chatService` adds to the chat system prompt.
 - `services/simpleEventServiceFactory.ts` — `createSimpleEventService<T>(repository)` wraps a simple-event repository with `TBabyContext` scoping.
 - `routes/simpleEventRouterFactory.ts` — `createSimpleEventRouter<T>(service)` builds the standard `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` router.
 
@@ -193,3 +197,5 @@ See [`doc/auth.md`](./auth.md) for the full authentication architecture, token f
 ## MCP Server
 
 See [`doc/mcp-server.md`](./mcp-server.md) for full documentation on the MCP server package (`mcp-server/`).
+
+Chat web search: when a baby's **Web search** setting is on, `openRouterClient` adds OpenRouter's `openrouter:web_search` server tool (engine `exa`) limited to the approved domains in `server/src/services/webSearchConfig.ts`. If the search call fails, the reply is retried without it. For questions that are not about babies, children, health or medicine, the model may instead call the local `search_general_web` function, which runs an unrestricted web search in a separate model call; the system prompt requires the answer to state that a general web search was used. Sources are always shown: the prompt asks for full URLs, and any URL citations returned by the search that the model left out are appended to the answer.

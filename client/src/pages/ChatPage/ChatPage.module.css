@@ -1,0 +1,87 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 2.5rem;
+}
+
+.message,
+.error,
+.hint {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.message {
+  padding: 2rem 1rem;
+}
+
+.error {
+  color: var(--color-primary-dark);
+}
+
+.hint {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 0.5rem 0.75rem;
+}
+
+.open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: flex-start;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.preview {
+  max-width: 100%;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.iconBtn {
+  padding: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  min-width: unset;
+  min-height: unset;
+  border-radius: 50%;
+  flex-shrink: 0;
+}

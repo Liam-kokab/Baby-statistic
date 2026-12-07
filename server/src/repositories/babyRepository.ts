@@ -1,4 +1,4 @@
-import type { TBaby, TBabyDb, TAdminCreateBaby } from 'baby-statistic-common';
+import type { TBaby, TBabyDb, TBabyProfile, TAdminCreateBaby } from 'baby-statistic-common';
 import { db } from '../db';
 import { nowOslo, toOsloIso } from '../utils/time';
 
@@ -7,6 +7,14 @@ const fromDb = (row: TBabyDb): TBaby => ({
   name: row.name,
   createdAt: toOsloIso(row.created_at),
   milkColors: { greenMinutes: row.milk_green_minutes, yellowMinutes: row.milk_yellow_minutes },
+});
+
+const profileFromDb = (row: TBabyDb): TBabyProfile => ({
+  dateOfBirth: row.date_of_birth,
+  sex: row.sex,
+  birthWeightGrams: row.birth_weight_g,
+  gestationalWeeks: row.gestational_weeks,
+  gestationalDays: row.gestational_days,
 });
 
 export const babyRepository = {
@@ -42,6 +50,19 @@ export const babyRepository = {
     ).run(greenMinutes, yellowMinutes, id);
     const row = db.prepare<[number], TBabyDb>('SELECT * FROM babies WHERE id = ?').get(id);
     return row ? fromDb(row) : null;
+  },
+
+  findProfile: (id: number): TBabyProfile | null => {
+    const row = db.prepare<[number], TBabyDb>('SELECT * FROM babies WHERE id = ?').get(id);
+    return row ? profileFromDb(row) : null;
+  },
+
+  updateProfile: (id: number, profile: TBabyProfile): TBabyProfile | null => {
+    db.prepare(
+      `UPDATE babies SET date_of_birth = @dateOfBirth, sex = @sex, birth_weight_g = @birthWeightGrams,
+       gestational_weeks = @gestationalWeeks, gestational_days = @gestationalDays WHERE id = @id`
+    ).run({ ...profile, id });
+    return babyRepository.findProfile(id);
   },
 
   delete: (id: number): boolean => {

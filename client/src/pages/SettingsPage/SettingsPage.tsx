@@ -8,6 +8,8 @@ import Input from '../../components/Input/Input';
 import Button from '../../components/Button/Button';
 import Tabs from '../../components/Tabs/Tabs';
 import NavOrderEditor from '../../components/NavOrderEditor/NavOrderEditor';
+import ChatSettingsEditor from '../../components/ChatSettingsEditor/ChatSettingsEditor';
+import BabyProfileEditor from '../../components/BabyProfileEditor/BabyProfileEditor';
 import HomeWidgetsEditor from '../../components/HomeWidgetsEditor/HomeWidgetsEditor';
 import WhiteNoiseSoundsEditor from '../../components/WhiteNoiseSoundsEditor/WhiteNoiseSoundsEditor';
 import { useActionFeedback } from '../../utils/useActionFeedback';
@@ -28,7 +30,7 @@ type TBuildTimeResponse = {
   buildTime: string;
 };
 
-type TSettingsTab = 'account' | 'appearance' | 'navigation' | 'home' | 'apiKeys' | 'about';
+type TSettingsTab = 'account' | 'appearance' | 'navigation' | 'home' | 'baby' | 'chat' | 'apiKeys' | 'about';
 
 const BLACK_SCREEN_FIELD_LABEL_KEYS: Record<TBlackScreenField, string> = {
   time:       'SETTINGS_BLACK_SCREEN_FIELD_TIME',
@@ -261,6 +263,8 @@ const SettingsPage = () => {
           { key: 'appearance', emoji: '🎨', label: t('SETTINGS_TAB_APPEARANCE') },
           { key: 'navigation', emoji: '🧭', label: t('SETTINGS_TAB_NAVIGATION') },
           { key: 'home',       emoji: '🏠', label: t('SETTINGS_TAB_HOME') },
+          { key: 'baby',       emoji: '👶', label: t('SETTINGS_TAB_BABY') },
+          { key: 'chat',       emoji: '💬', label: t('SETTINGS_TAB_CHAT') },
           { key: 'apiKeys',    emoji: '🗝️', label: t('SETTINGS_TAB_API_KEYS') },
           { key: 'about',      emoji: 'ℹ️', label: t('SETTINGS_TAB_ABOUT') },
         ]}
@@ -334,6 +338,20 @@ const SettingsPage = () => {
               />
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {activeTab === 'baby' ? (
+        <section className={styles.card}>
+          <h2 className={styles.sectionTitle}>{t('SETTINGS_TAB_BABY')}</h2>
+          <BabyProfileEditor />
+        </section>
+      ) : null}
+
+      {activeTab === 'chat' ? (
+        <section className={styles.card}>
+          <h2 className={styles.sectionTitle}>{t('SETTINGS_TAB_CHAT')}</h2>
+          <ChatSettingsEditor />
         </section>
       ) : null}
 

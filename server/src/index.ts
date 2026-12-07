@@ -33,6 +33,7 @@ import manifestRouter from './routes/manifest';
 import homeRouter from './routes/home';
 import appEventsRouter from './routes/appEvents';
 import apiKeysRouter from './routes/apiKeys';
+import chatRouter from './routes/chat';
 
 const app = express();
 // Internal-only port — production traffic reaches the app via nginx reverse-proxying
@@ -170,6 +171,7 @@ app.use('/api/medicine', medicineRouter);
 app.use('/api/pumping', pumpingRouter);
 app.use('/api/milestones', milestoneRouter);
 app.use('/api/todos', todoRouter);
+app.use('/api/chat/:babyId', chatRouter);
 app.use('/api/nappy', nappyRouter);
 app.use('/api/build-time', buildTimeRouter);
 app.use('/api/predictions', predictionsRouter);

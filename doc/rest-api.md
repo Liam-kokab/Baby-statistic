@@ -144,6 +144,12 @@ Return the current user's baby info and co-users.
 
 **Response `200`**: `{ "baby": TBaby, "users": TUser[] }`
 
+### `GET /api/baby/profile`
+Facts about the baby: `TBabyProfile` = `{ dateOfBirth, sex, birthWeightGrams, gestationalWeeks, gestationalDays }` (all nullable).
+
+### `PUT /api/baby/profile`
+Replace the profile; omitted/null fields are cleared. `dateOfBirth` is `YYYY-MM-DD` (not in the future), `sex` is `girl`|`boy`, `birthWeightGrams` 300–8000, `gestationalWeeks` 20–45, `gestationalDays` 0–6 (defaults to 0 when weeks are set). Returns `400` on invalid values. The chat assistant receives these facts, with the computed current age (and corrected age if born before 37 weeks), in its system prompt.
+
 ### `POST /api/baby/invite`
 Invite another user (by username) to share the current user's baby.
 
@@ -556,6 +562,26 @@ Per-baby shared to-do list. Requires `role: "user"` with a `babyId`.
 **Response `404`**: `{ "error": "Not found" }`
 
 ---
+
+## Chat — `/api/chat`
+
+Requires `role: "user"`; the `:babyId` in the path must equal the user's baby (else `403`). Uses OpenRouter (free models only, non-streaming, answers capped to ~1 paragraph). Per baby the last 5 conversations are kept, max 20 messages each.
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/chat/:babyId/conversations` | List conversations (newest first) with `messageCount` |
+| `POST` | `/api/chat/:babyId/conversations` | Body `{ message }`. Starts a conversation; returns 201 `{ conversationId, reply, model }` |
+| `GET` | `/api/chat/:babyId/conversations/:id` | `{ conversation, messages }` |
+| `DELETE` | `/api/chat/:babyId/conversations/:id` | Delete a conversation (204) |
+| `PUT` | `/api/chat/:babyId/conversations/:id/flag` | Body `{ isFlagged }`. Flagged chats are never pruned; max 2 (`409` otherwise). Returns the conversation |
+| `GET` | `/api/chat/:babyId/settings` | `{ model, maxTokens, reasoning, babyData, dataSources, webSearch, availableModels, availableMaxTokens, availableDataSources }` |
+| `PUT` | `/api/chat/:babyId/settings` | Body: any of `model` (one of the free models), `maxTokens` (64/128/256/512, default 256), `webSearch` (boolean, default `false`; lets the assistant use OpenRouter's `openrouter:web_search` tool restricted to helsenorge.no, fhi.no, who.int, bufdir.no, helsedirektoratet.no, helsebiblioteket.no, ammehjelpen.no, lub.no, nhi.no, unicef.org, cdc.gov and nhs.uk; billed per search; retried without search on failure; for non-health/non-baby questions the assistant may also search the whole web and must say so), `babyData` (boolean, default `false`; lets the assistant read the baby's data through the MCP server, read-only, using the caller's own token; falls back to plain answers if MCP is unreachable), `dataSources` (array of `milk`, `sleep`, `nappy`, `pumping`, `medicine`, `milestones`; default all; limits which data the assistant can read when `babyData` is on), `reasoning` (boolean, default `false`). When on, the model gets ~1024 extra tokens for thinking on top of `maxTokens` |
+| `POST` | `/api/chat/:babyId/conversations/:id/messages` | Body `{ message }`. Returns `{ conversationId, reply, model }` |
+| `PUT` | `/api/chat/:babyId/conversations/:id/messages/:messageId` | Body `{ content }`. Edit any user/assistant message (no regeneration). Returns the message |
+| `DELETE` | `/api/chat/:babyId/conversations/:id/messages/:messageId` | Delete one message (204) |
+| `POST` | `/api/chat/:babyId/conversations/:id/messages/:messageId/regenerate` | Assistant messages only. Regenerates it in place from the messages before it; later messages are kept. Returns `{ message, model }` |
+
+Errors: `400` invalid input, `401`, `403` wrong baby, `404` unknown conversation/message, `409` conversation full or flag limit. When the model call fails (rate limit, missing key, OpenRouter failure) while sending, the request still succeeds (`200`/`201`): the user message is saved and the assistant message contains `⚠️ <error>`, which can be regenerated or deleted. Regenerate still returns `429`/`500`/`502` on failure.
 
 ## Home — `/api/home`
 
