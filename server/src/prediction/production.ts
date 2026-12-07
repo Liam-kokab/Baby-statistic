@@ -6,6 +6,7 @@ import { mergeIntoFeeds, msPerDay } from './common';
 import type { TSleepSpan } from './common';
 import { knn } from './knn';
 import type { TKnnOptions } from './knn';
+import { getBabyVersion } from '../ws/eventBus';
 
 // Config "c157" from the backtest (doc/prediction-analysis.md): last 30 days ~89% coverage, ~13 ml waste.
 export const knnOptions: TKnnOptions = {
@@ -34,7 +35,11 @@ export const knnOptions: TKnnOptions = {
 const lookbackDays = 52;
 const method = knn(knnOptions);
 
-export const predictNextFeedAmount = (babyId: number, nowMs: number = Date.now()): number | null => {
+// The prediction is recomputed at most once per TTL unless this baby's data changed (eventBus version).
+const cacheTtlMs = 30 * 1000;
+const predictionCache = new Map<number, { version: number; at: number; value: number | null }>();
+
+const compute = (babyId: number, nowMs: number): number | null => {
   const from = toOsloLocal(new Date(nowMs - lookbackDays * msPerDay).toISOString());
   const to = toOsloLocal(new Date(nowMs).toISOString());
 
@@ -52,4 +57,13 @@ export const predictNextFeedAmount = (babyId: number, nowMs: number = Date.now()
     .filter((s) => Number.isFinite(s.start));
 
   return method.predict({ now: nowMs, feeds: mergeIntoFeeds(events), events, sleeps });
+};
+
+export const predictNextFeedAmount = (babyId: number, nowMs: number = Date.now()): number | null => {
+  const version = getBabyVersion(babyId);
+  const hit = predictionCache.get(babyId);
+  if (hit && hit.version === version && nowMs - hit.at >= 0 && nowMs - hit.at < cacheTtlMs) return hit.value;
+  const value = compute(babyId, nowMs);
+  predictionCache.set(babyId, { version, at: nowMs, value });
+  return value;
 };

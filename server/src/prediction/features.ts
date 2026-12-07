@@ -45,7 +45,20 @@ export const lastSleepInfo = (
   return { asleepNow, awakeMs, lastSleepMs, sleepLast24Ms };
 };
 
-export const extractFeatures = (ctx: TContext): TFeatures => {
+const emptyDayFeatures: TDayFeatures = {
+  dayAwakeH: 0,
+  mlSinceDayWake: 0,
+  dayDeficit: 0,
+  mlSinceWake: 0,
+  feedsSinceWake: 0,
+  wakeDeficit: 0,
+  eveningTypical: 0,
+  eveningNeed: 0,
+  eveningDelta: 0,
+};
+
+// withDayFeatures=false skips the expensive per-day history features (zero-filled instead)
+export const extractFeatures = (ctx: TContext, withDayFeatures = true): TFeatures => {
   const { now, feeds, sleeps } = ctx;
   const last = feeds[feeds.length - 1];
   const hour = localHour(now);
@@ -55,7 +68,7 @@ export const extractFeatures = (ctx: TContext): TFeatures => {
   const last5 = feeds.slice(-5);
 
   return {
-    ...extractDayFeatures(now, feeds, sleeps, dayStart, sleep.asleepNow),
+    ...(withDayFeatures ? extractDayFeatures(now, feeds, sleeps, dayStart, sleep.asleepNow) : emptyDayFeatures),
     gapH: cap(last ? (now - last.at) / msPerHour : 6, 10),
     awakeH: cap(sleep.awakeMs / msPerHour, 8),
     asleepNow: sleep.asleepNow ? 1 : 0,

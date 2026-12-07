@@ -8,13 +8,18 @@ export const msPerDay = 24 * msPerHour;
 // Events closer than this are one feeding (e.g. a boob top-up right before a bottle)
 const mergeGapMs = 20 * 60 * 1000;
 
-export const mergeIntoFeeds = (events: TEvent[]): TFeed[] =>
-  events.reduce<TFeed[]>((feeds, e) => {
+export const mergeIntoFeeds = (events: TEvent[]): TFeed[] => {
+  const feeds: TFeed[] = [];
+  events.forEach((e) => {
     const last = feeds[feeds.length - 1];
-    return last && e.at - last.at <= mergeGapMs
-      ? [...feeds.slice(0, -1), { at: last.at, amount: last.amount + e.amount }]
-      : [...feeds, { at: e.at, amount: e.amount }];
-  }, []);
+    if (last && e.at - last.at <= mergeGapMs) {
+      feeds[feeds.length - 1] = { at: last.at, amount: last.amount + e.amount };
+    } else {
+      feeds.push({ at: e.at, amount: e.amount });
+    }
+  });
+  return feeds;
+};
 
 const osloFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Oslo',
@@ -26,10 +31,24 @@ const osloFormat = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 });
 
+// Oslo UTC offset (whole hours) per UTC hour bucket; Intl is very slow on a Pi, so it is only hit once per bucket.
+const offsetCache = new Map<number, number>();
+
+const osloOffsetHours = (ms: number): number => {
+  const bucket = Math.floor(ms / msPerHour);
+  const hit = offsetCache.get(bucket);
+  if (hit !== undefined) return hit;
+  const parts = Object.fromEntries(osloFormat.formatToParts(new Date(bucket * msPerHour)).map((p) => [p.type, p.value]));
+  const utcHour = (((bucket * msPerHour) % msPerDay) + msPerDay) % msPerDay / msPerHour;
+  const offset = (Number(parts.hour) - utcHour + 24) % 24;
+  offsetCache.set(bucket, offset);
+  return offset;
+};
+
 /** Hour of day in Oslo, fractional (e.g. 13.5 = 13:30). */
 export const localHour = (ms: number): number => {
-  const parts = Object.fromEntries(osloFormat.formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
-  return Number(parts.hour) + Number(parts.minute) / 60;
+  const minuteOfDay = Math.floor((((ms % msPerDay) + msPerDay) % msPerDay) / 60000);
+  return (minuteOfDay / 60 + osloOffsetHours(ms)) % 24;
 };
 
 /** Start (ms) of the "baby day" containing `ms`; the day rolls over at `dayStartHour` Oslo time. */

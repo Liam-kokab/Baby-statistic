@@ -1,5 +1,8 @@
 # Milk Prediction — Algorithm Change Log
 
+## 2026-12-07 — kNN performance fix (Raspberry Pi 3B, home page took ~4 s)
+Same predictions, ~12x faster: `localHour` no longer calls `Intl.formatToParts` per call (Oslo offset cached per UTC hour), `mergeIntoFeeds` is O(n), kNN skips the day-history features when their weights are 0 and slices feeds to a 3-day window per candidate, and `predictNextFeedAmount` caches per baby (30 s TTL, invalidated by `getBabyVersion` in `ws/eventBus.ts` on any data change).
+
 **Purpose.** This file is the running history of changes to the next-bottle prediction
 (`server/src/services/drankMilkPrediction.ts`). Each entry records **what changed, when,
 and the expected improvement**, so that when looking at historical prediction logs later

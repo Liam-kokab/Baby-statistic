@@ -35,17 +35,31 @@ const circ = (a: number, b: number): number => {
 
 type TPoint = { hour: number; gap: number; last: number; idx: number; awake: number; big: number; sleep: number; dayDef: number; wakeDef: number; eve: number; sinceWake: number };
 
-const pointFrom = (ctx: TContext): TPoint => {
-  const f = extractFeatures(ctx);
+const pointFrom = (ctx: TContext, withDay: boolean): TPoint => {
+  const f = extractFeatures(ctx, withDay);
   return { hour: localHour(ctx.now), gap: f.gapH, last: f.lastFeedMl, idx: f.feedsToday, awake: f.awakeH, big: f.maxToday >= 190 ? 1 : 0, sleep: f.sleepLast24H, dayDef: f.dayDeficit, wakeDef: f.wakeDeficit, eve: f.eveningNeed, sinceWake: f.mlSinceWake };
 };
 
+const lowerBound = (n: number, pred: (i: number) => boolean): number => {
+  const search = (lo: number, hi: number): number => {
+    if (lo >= hi) return lo;
+    const mid = (lo + hi) >> 1;
+    return pred(mid) ? search(lo, mid) : search(mid + 1, hi);
+  };
+  return search(0, n);
+};
+
+// Without day features only the last day of feeds matters, so slice that (time-sorted) list to a short window
+const windowMs = 3 * msPerDay;
+
 const cache = new Map<number, TPoint>();
-const pointAt = (ctx: TContext, i: number, noCache?: boolean): TPoint => {
+const pointAt = (ctx: TContext, i: number, withDay: boolean, noCache?: boolean): TPoint => {
   const at = ctx.feeds[i].at;
   const hit = noCache ? undefined : cache.get(at);
   if (hit) return hit;
-  const p = pointFrom({ now: at, feeds: ctx.feeds.slice(0, i), events: [], sleeps: ctx.sleeps.filter((s) => s.start < at) });
+  const feedsFrom = withDay ? 0 : lowerBound(i, (j) => ctx.feeds[j].at >= at - windowMs);
+  const sleepsEnd = lowerBound(ctx.sleeps.length, (j) => ctx.sleeps[j].start >= at);
+  const p = pointFrom({ now: at, feeds: ctx.feeds.slice(feedsFrom, i), events: [], sleeps: ctx.sleeps.slice(0, sleepsEnd) }, withDay);
   if (!noCache) cache.set(at, p);
   return p;
 };
@@ -54,12 +68,13 @@ export const knn = (o: TKnnOptions): TMethod => ({
   name: o.name,
   predict: (ctx) => {
     const { feeds, now } = ctx;
-    const cur = pointFrom(ctx);
+    const withDay = o.dayDefW !== 0 || o.wakeDefW !== 0 || o.eveW !== 0 || o.sinceWakeW !== 0;
+    const cur = pointFrom(ctx, withDay);
     const cands = feeds
       .map((f, i) => ({ f, i }))
       .filter(({ f, i }) => f.at >= now - o.trainDays * msPerDay && i > 5)
       .map(({ f, i }) => {
-        const p = pointAt(ctx, i, o.noCache);
+        const p = pointAt(ctx, i, withDay, o.noCache);
         const dist =
           (o.hourW * circ(p.hour, cur.hour)) ** 2 +
           (o.gapW * (p.gap - cur.gap)) ** 2 +
