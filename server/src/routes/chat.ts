@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
-import type { TPostChat, TUpdateChatMessage } from 'baby-statistic-common';
+import type { TChatSettings, TChatStreamEvent, TPostChat, TUpdateChatMessage } from 'baby-statistic-common';
 import { chatService, ChatError } from '../services/chatService';
 import { OpenRouterError } from '../services/openRouterClient';
 import { requireUser } from '../middleware/requireAdmin';
@@ -59,14 +59,15 @@ router.get('/settings', (req: Request, res: Response): void => {
 });
 
 router.put('/settings', handle([], (req, res) => {
-  const { model, maxTokens, reasoning, babyData, webSearch, dataSources } = (req.body ?? {}) as Record<string, unknown>;
+  const { model, maxTokens, reasoning, babyData, webSearch, dataSources, writeSources } = (req.body ?? {}) as Record<string, unknown>;
   if (dataSources !== undefined && (!Array.isArray(dataSources) || dataSources.some((source) => typeof source !== 'string'))) throw new ChatError('dataSources must be an array of strings', 400);
+  if (writeSources !== undefined && (!Array.isArray(writeSources) || writeSources.some((source) => typeof source !== 'string'))) throw new ChatError('writeSources must be an array of strings', 400);
   if (webSearch !== undefined && typeof webSearch !== 'boolean') throw new ChatError('webSearch must be a boolean', 400);
   if (babyData !== undefined && typeof babyData !== 'boolean') throw new ChatError('babyData must be a boolean', 400);
   if (model !== undefined && typeof model !== 'string') throw new ChatError('model must be a string', 400);
   if (maxTokens !== undefined && typeof maxTokens !== 'number') throw new ChatError('maxTokens must be a number', 400);
   if (reasoning !== undefined && typeof reasoning !== 'boolean') throw new ChatError('reasoning must be a boolean', 400);
-  res.json(chatService.updateSettings({ model, maxTokens, reasoning, babyData, webSearch, dataSources }, ctx(req)));
+  res.json(chatService.updateSettings({ model, maxTokens, reasoning, babyData, webSearch, dataSources, writeSources } as Partial<TChatSettings>, ctx(req)));
 }));
 
 router.get('/conversations', (req: Request, res: Response): void => {
@@ -116,6 +117,59 @@ router.delete('/conversations/:id/messages/:messageId', handle(['id', 'messageId
 
 router.post('/conversations/:id/messages/:messageId/regenerate', handle(['id', 'messageId'], async (req, res, [id, messageId]) => {
   res.json(await chatService.regenerate(id, messageId, ctx(req), bearerToken(req)));
+}));
+
+// Streaming variants: respond with newline-delimited JSON (TChatStreamEvent). The model call is never aborted
+// when the client disconnects, so the reply is still stored and can be fetched after a reconnect.
+const startStream = (res: Response): ((event: TChatStreamEvent) => void) => {
+  res.status(200);
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+  return (event) => {
+    if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(event)}\n`);
+  };
+};
+
+const streamErrorText = (err: unknown): string => (err instanceof ChatError || err instanceof OpenRouterError ? err.message : 'Something went wrong');
+
+const streamSend = (conversationId?: number) => handle(conversationId === undefined ? [] : ['id'], async (req, res, ids) => {
+  const message = bodyString(req, 'message');
+  if (message === undefined) throw new ChatError('message (string) is required', 400);
+  const token = bearerToken(req);
+  const context = ctx(req);
+  const emit = startStream(res);
+  try {
+    const { reply, model } = await chatService.send({ message }, context, ids[0], token, {
+      onStart: (id, userMessage) => emit({ type: 'start', conversationId: id, userMessage }),
+      onDelta: (text) => emit({ type: 'delta', text }),
+      onReset: () => emit({ type: 'reset' }),
+    });
+    emit({ type: 'done', reply, model });
+  } catch (err) {
+    emit({ type: 'error', error: streamErrorText(err) });
+  }
+  res.end();
+});
+
+router.post('/conversations/stream', streamSend());
+router.post('/conversations/:id/messages/stream', streamSend(0));
+
+router.post('/conversations/:id/messages/:messageId/regenerate/stream', handle(['id', 'messageId'], async (req, res, [id, messageId]) => {
+  const token = bearerToken(req);
+  const context = ctx(req);
+  const emit = startStream(res);
+  try {
+    const { message, model } = await chatService.regenerate(id, messageId, context, token, {
+      onDelta: (text) => emit({ type: 'delta', text }),
+      onReset: () => emit({ type: 'reset' }),
+    });
+    emit({ type: 'done', reply: message, model });
+  } catch (err) {
+    emit({ type: 'error', error: streamErrorText(err) });
+  }
+  res.end();
 }));
 
 export default router;

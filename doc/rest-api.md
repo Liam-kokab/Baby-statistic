@@ -547,6 +547,7 @@ Per-baby shared to-do list. Requires `role: "user"` with a `babyId`.
 | GET | `/api/todos` | List all (oldest first) |
 | POST | `/api/todos` | Create |
 | PUT | `/api/todos/:id` | Mark done / not done |
+| PUT | `/api/todos/order` | Reorder: body `{ ids: number[] }` (top first); unlisted todos follow. Returns the list |
 | DELETE | `/api/todos/done` | Delete all done items for the baby |
 
 **Handler**: `server/src/routes/todo.ts`
@@ -565,7 +566,7 @@ Per-baby shared to-do list. Requires `role: "user"` with a `babyId`.
 
 ## Chat — `/api/chat`
 
-Requires `role: "user"`; the `:babyId` in the path must equal the user's baby (else `403`). Uses OpenRouter (free models only, non-streaming, answers capped to ~1 paragraph). Per baby the last 5 conversations are kept, max 20 messages each.
+Requires `role: "user"`; the `:babyId` in the path must equal the user's baby (else `403`). Uses OpenRouter (mostly free models plus paid `deepseek/deepseek-v4.1-flash`, non-streaming, answers capped to ~1 paragraph). Per baby the last 5 conversations are kept, max 20 messages each.
 
 | Method | Path | Description |
 |---|---|---|
@@ -575,7 +576,7 @@ Requires `role: "user"`; the `:babyId` in the path must equal the user's baby (e
 | `DELETE` | `/api/chat/:babyId/conversations/:id` | Delete a conversation (204) |
 | `PUT` | `/api/chat/:babyId/conversations/:id/flag` | Body `{ isFlagged }`. Flagged chats are never pruned; max 2 (`409` otherwise). Returns the conversation |
 | `GET` | `/api/chat/:babyId/settings` | `{ model, maxTokens, reasoning, babyData, dataSources, webSearch, availableModels, availableMaxTokens, availableDataSources }` |
-| `PUT` | `/api/chat/:babyId/settings` | Body: any of `model` (one of the free models), `maxTokens` (64/128/256/512, default 256), `webSearch` (boolean, default `false`; lets the assistant use OpenRouter's `openrouter:web_search` tool restricted to helsenorge.no, fhi.no, who.int, bufdir.no, helsedirektoratet.no, helsebiblioteket.no, ammehjelpen.no, lub.no, nhi.no, unicef.org, cdc.gov and nhs.uk; billed per search; retried without search on failure; for non-health/non-baby questions the assistant may also search the whole web and must say so), `babyData` (boolean, default `false`; lets the assistant read the baby's data through the MCP server, read-only, using the caller's own token; falls back to plain answers if MCP is unreachable), `dataSources` (array of `milk`, `sleep`, `nappy`, `pumping`, `medicine`, `milestones`; default all; limits which data the assistant can read when `babyData` is on), `reasoning` (boolean, default `false`). When on, the model gets ~1024 extra tokens for thinking on top of `maxTokens` |
+| `PUT` | `/api/chat/:babyId/settings` | Body: any of `model` (one of `availableModels`), `maxTokens` (64/128/256/512, default 256), `webSearch` (boolean, default `false`; lets the assistant use OpenRouter's `openrouter:web_search` tool restricted to helsenorge.no, fhi.no, who.int, bufdir.no, helsedirektoratet.no, helsebiblioteket.no, ammehjelpen.no, lub.no, nhi.no, unicef.org, cdc.gov and nhs.uk; billed per search; retried without search on failure; for non-health/non-baby questions the assistant may also search the whole web and must say so), `babyData` (boolean, default `false`; lets the assistant read the baby's data through the MCP server, read-only, using the caller's own token; falls back to plain answers if MCP is unreachable), `dataSources` (array of `milk`, `sleep`, `nappy`, `pumping`, `medicine`, `milestones`; default all; limits which data the assistant can read when `babyData` is on), `reasoning` (boolean, default `false`). When on, the model gets ~1024 extra tokens for thinking on top of `maxTokens` |
 | `POST` | `/api/chat/:babyId/conversations/:id/messages` | Body `{ message }`. Returns `{ conversationId, reply, model }` |
 | `PUT` | `/api/chat/:babyId/conversations/:id/messages/:messageId` | Body `{ content }`. Edit any user/assistant message (no regeneration). Returns the message |
 | `DELETE` | `/api/chat/:babyId/conversations/:id/messages/:messageId` | Delete one message (204) |
@@ -659,3 +660,5 @@ Lightweight subset used to refresh the "always on display" black-screen readout,
 ```
 
 
+
+**Chat streaming:** `POST /api/chat/:babyId/conversations/stream`, `POST .../conversations/:id/messages/stream` and `POST .../messages/:messageId/regenerate/stream` take the same bodies as their non-streaming versions and return NDJSON `TChatStreamEvent` lines. The user message is saved before the model runs and the run is not aborted if the client disconnects. `PUT .../settings` accepts `writeSources` (subset of `dataSources`; default none). Max 7 conversations per baby; flagged ones sort first.

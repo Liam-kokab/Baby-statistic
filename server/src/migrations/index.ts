@@ -662,6 +662,14 @@ export const migrations: TMigration[] = [
         name: '030_chat_settings_data_sources',
         up: `ALTER TABLE chat_settings ADD COLUMN data_sources TEXT;`,
       },
+      {
+        name: '031_chat_settings_write_sources',
+        up: `ALTER TABLE chat_settings ADD COLUMN write_sources TEXT;`,
+      },
+      {
+        name: '032_todo_position',
+        up: `ALTER TABLE todo ADD COLUMN position INTEGER NOT NULL DEFAULT 0; UPDATE todo SET position = id;`,
+      },
     ];
 
 

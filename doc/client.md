@@ -375,11 +375,11 @@ Day/week views use `utils/sleepByDay.ts` (`buildDaySegments`) which splits sleep
 
 ### `ChatPage` (`/chat`) / `ChatConversationPage` (`/chat/:id`)
 - `ChatPage` is the chat manager: **New chat** button (→ `/chat/new`), list of conversations from `GET /api/chat/:babyId/conversations` (preview, date, message count), ⭐/☆ flag toggle (`PUT .../conversations/:id/flag`; 409 → `CHAT_FLAG_LIMIT`) and delete (`window.confirm`). Max 5 unflagged chats are kept (older are pruned server-side); max 2 can be flagged
-- `ChatConversationPage` shows message bubbles with inline edit, delete, and regenerate (assistant only); back button returns to the manager. `id === 'new'` starts a chat on the first send and then replaces the URL with `/chat/<id>`. Replies are not streamed; an optimistic user message and a "thinking" bubble are shown while waiting
+- `ChatConversationPage` shows message bubbles with inline edit, delete, and regenerate (assistant only); back button returns to the manager. `id === 'new'` starts a chat on the first send and then replaces the URL with `/chat/<id>`. Replies stream in via `utils/chatStream.ts` (NDJSON from the `/stream` endpoints). If the connection drops (e.g. phone locked) the page polls the saved conversation instead of showing an error. The edit textarea is sized to the original message; bubbles are 90% wide; consecutive source links are merged onto one wrapping line
 - The `babyId` in the URL comes from `authStore.getUser()?.babyId`
 
 ### `ChatSettingsEditor` (`components/ChatSettingsEditor/`)
-Used in the Settings **Chat** tab. Native `<select>` for one of 5 free models and a `Toggle` for max tokens (64/128/256/512, default 256) a `Toggle` for Reasoning (off by default) a `Toggle` for Baby data (with per-category checkboxes for feeding, sleep, nappies, pumping, medicine and milestones, shown when on) and a `Toggle` for Web search (both off by default); auto-saves via `PUT /api/chat/:babyId/settings` (settings are per baby).
+Used in the Settings **Chat** tab. Native `<select>` for one of the server-provided models (free and paid) and a `Toggle` for max tokens (64/128/256/512, default 256) a `Toggle` for Reasoning (off by default) a `Toggle` for Baby data (with per-category checkboxes for feeding, sleep, nappies, pumping, medicine and milestones, shown when on) and a `Toggle` for Web search (both off by default); auto-saves via `PUT /api/chat/:babyId/settings` (settings are per baby).
 
 ### `BabyProfileEditor` (`components/BabyProfileEditor/`)
 Used in the Settings **👶 Baby** tab. Form for date of birth, sex, birth weight (g) and gestational age at birth (weeks + days); saved with a **Save** button via `PUT /api/baby/profile`. The chat assistant gets these facts (plus the computed current/corrected age) in its system prompt.
@@ -475,3 +475,5 @@ The client supports English (`en`) and Norwegian Bokmål (`nb`).
 npm run build -w client   # tsc type-check + vite build → dist/public/
 ```
 Output goes to `dist/public/` (project root), which is served by Express in production.
+
+See `doc/chat.md` for the full chat assistant design.

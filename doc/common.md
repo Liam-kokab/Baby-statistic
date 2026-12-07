@@ -213,3 +213,7 @@ if (result.ok) {
 - Both `client/package.json` and `server/package.json` declare `"baby-statistic-common": "*"` in `dependencies`
 - npm workspaces symlinks it into `node_modules/baby-statistic-common`
 
+
+| `TChatStreamEvent` | Streamed chat event — `start`, `delta`, `reset`, `done` (`reply`, `model`), `error`; `TChatSettings.writeSources` lists write-enabled sources; `TChatDataSource` includes `todo` |
+
+| `TReorderTodos` | Request — `ids` (todo ids, top first) |

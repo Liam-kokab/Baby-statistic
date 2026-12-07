@@ -143,7 +143,7 @@ A shared to-do list for the baby (✅ in the nav bar). Type into the box at the 
 
 ## Chat Page (`/chat`)
 
-Ask an AI assistant short questions (💬 in the nav bar). Tap **New chat** to start one, or open a previous chat from the list. Only the 5 newest chats are kept; tap **⭐** to flag up to 2 chats so they are never deleted. **🗑️** deletes a chat. Inside a chat you can edit or delete any message (yours or the assistant's) and regenerate an assistant answer. Use the back button to return to the chat list. Choose the model and the maximum answer length in **Settings → Chat**.
+Ask an AI assistant short questions (💬 in the nav bar). Tap **New chat** to start one, or open a previous chat from the list. Only the 7 newest chats are kept; tap **⭐** to flag up to 2 chats so they are never deleted and always stay on top. Replies stream in as they are written. In **Settings → Chat** each data source (including todos) has separate **Read** and **Write** switches; Write is off by default. **🗑️** deletes a chat. Inside a chat you can edit or delete any message (yours or the assistant's) and regenerate an assistant answer. Use the back button to return to the chat list. Choose the model and the maximum answer length in **Settings → Chat**.
 
 ---
 

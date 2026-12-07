@@ -15,10 +15,19 @@ type TOpenRouterResponse = {
   error?: { message?: string };
 };
 
+type TStreamToolCall = { index?: number; id?: string; function?: { name?: string; arguments?: string } };
+
+type TStreamChunk = {
+  model?: string;
+  choices?: { delta?: { content?: string | null; reasoning?: string | null; tool_calls?: TStreamToolCall[]; annotations?: { type?: string; url_citation?: { url?: string } }[] } }[];
+  error?: { message?: string };
+};
+
 export type TChatToolkit = {
   definitions: TChatTool[];
   call: (name: string, args: Record<string, unknown>) => Promise<string>;
   dataSources: TChatDataSource[];
+  writeSources: TChatDataSource[];
 };
 
 export class OpenRouterError extends Error {
@@ -28,13 +37,14 @@ export class OpenRouterError extends Error {
 }
 
 const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
-export const FREE_MODELS: string[] = [
+export const CHAT_MODELS: string[] = [
   'nvidia/nemotron-3-ultra-550b-a55b:free',
   'nvidia/nemotron-3.5-lightning:free',
+  'deepseek/deepseek-v4.1-flash',
 ];
 export const MAX_TOKEN_OPTIONS: number[] = [64, 128, 256, 512];
-// Free models only, so no paid model is ever used.
-export const DEFAULT_MODEL = process.env.OPENROUTER_MODEL ?? FREE_MODELS[0];
+// The default is a free model; paid models are only used when explicitly selected.
+export const DEFAULT_MODEL = process.env.OPENROUTER_MODEL ?? CHAT_MODELS[0];
 export const DEFAULT_MAX_TOKENS = 256;
 const TIMEOUT_MS = 90_000;
 
@@ -55,12 +65,16 @@ const SOURCE_LABELS: Record<TChatDataSource, string> = {
   pumping: 'pumping',
   medicine: 'medicine',
   milestones: 'milestones',
+  todo: 'the todo list',
 };
 
-const toolsPrompt = (dataSources: TChatDataSource[]): string => [
+const toolsPrompt = (dataSources: TChatDataSource[], writeSources: TChatDataSource[]): string => [
   `You can look up this baby's recorded data (${dataSources.map((source) => SOURCE_LABELS[source]).join(', ') || 'only the current time'}) with the provided tools.`,
   'Use them instead of guessing whenever the question is about the baby, and call get_current_time first when the answer depends on today\'s date or the time.',
   'Other kinds of recorded data are not enabled; if asked about them, say the user has not enabled that data for the assistant.',
+  writeSources.length > 0
+    ? `You may also add or change data for: ${writeSources.map((source) => SOURCE_LABELS[source]).join(', ')}. Only do so when the user clearly asks for it, and for anything unclear (time, amount, which item) ask first instead of guessing. After a change, say briefly what you did. Never change data the user did not ask you to change.`
+    : 'You cannot add or change any data; if asked to, say the user has not enabled writing for the assistant.',
   'Times in the data are Europe/Oslo local time. Summarise the data briefly; never dump raw records.',
   'Use the tool results exactly as given and never estimate or compute totals from memory; if you add numbers, do it carefully and show the result only.',
 ].join(' ');
@@ -80,7 +94,67 @@ export const REASONING_TOKEN_HEADROOM = 1024;
 
 export type TChatCompletion = { content: string; reasoning: string | null; model: string };
 
-export type TCompleteOptions = { model: string; maxTokens: number; reasoning: boolean; webSearch?: boolean; profilePrompt?: string | null };
+export type TCompleteOptions = {
+  model: string; maxTokens: number; reasoning: boolean; webSearch?: boolean; profilePrompt?: string | null;
+  /** Called with each piece of answer text as it arrives; turns on streaming. */
+  onDelta?: (text: string) => void;
+  /** Called when text already sent through `onDelta` must be discarded (a tool round or a retry follows). */
+  onReset?: () => void;
+};
+
+// Reads an OpenRouter server-sent-event stream into one response shaped like the non-streaming one.
+const readStream = async (response: Response, onDelta: (text: string) => void): Promise<TOpenRouterResponse> => {
+  const decoder = new TextDecoder();
+  const toolCalls: TToolCall[] = [];
+  const annotations: NonNullable<NonNullable<TOpenRouterResponse['choices']>[number]['message']>['annotations'] = [];
+  const state = { model: undefined as string | undefined, content: '', reasoning: '', buffer: '' };
+
+  const handleLine = (line: string): void => {
+    if (!line.startsWith('data:')) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === '[DONE]') return;
+    const chunk = JSON.parse(payload) as TStreamChunk;
+    if (chunk.error) throw new OpenRouterError(chunk.error.message ?? 'OpenRouter stream failed');
+    state.model = chunk.model ?? state.model;
+    const delta = chunk.choices?.[0]?.delta;
+    if (!delta) return;
+    if (delta.content) {
+      state.content += delta.content;
+      onDelta(delta.content);
+    }
+    state.reasoning += delta.reasoning ?? '';
+    annotations?.push(...(delta.annotations ?? []));
+    (delta.tool_calls ?? []).forEach(({ index = 0, id, function: fn }) => {
+      const current = toolCalls[index] ?? { id: '', type: 'function' as const, function: { name: '', arguments: '' } };
+      toolCalls[index] = {
+        ...current,
+        id: id ?? current.id,
+        function: { name: current.function.name + (fn?.name ?? ''), arguments: current.function.arguments + (fn?.arguments ?? '') },
+      };
+    });
+  };
+
+  const reader = response.body?.getReader();
+  if (!reader) throw new OpenRouterError('OpenRouter returned no stream');
+  const pump = async (): Promise<void> => {
+    const { done, value } = await reader.read();
+    if (done) return;
+    state.buffer += decoder.decode(value, { stream: true });
+    const lines = state.buffer.split('\n');
+    state.buffer = lines.pop() ?? '';
+    lines.forEach((line) => handleLine(line.trim()));
+    return pump();
+  };
+  await pump().catch((err: unknown) => {
+    throw err instanceof OpenRouterError ? err : new OpenRouterError(`OpenRouter stream failed: ${err instanceof Error ? err.message : String(err)}`);
+  });
+  handleLine(state.buffer.trim());
+
+  return {
+    model: state.model,
+    choices: [{ message: { content: state.content, reasoning: state.reasoning || null, tool_calls: toolCalls.filter(Boolean), annotations } }],
+  };
+};
 
 export const openRouterClient = {
   complete: async (history: { role: TChatRole; content: string }[], options: TCompleteOptions, toolkit?: TChatToolkit): Promise<TChatCompletion> => {
@@ -89,6 +163,7 @@ export const openRouterClient = {
     return openRouterClient.run(history, options, toolkit, true).catch((err: unknown) => {
       if (err instanceof OpenRouterError && err.status === 429) throw err;
       console.warn(`Chat: web search failed, retrying without it: ${err instanceof Error ? err.message : String(err)}`);
+      options.onReset?.();
       return openRouterClient.run(history, options, toolkit, false);
     });
   },
@@ -117,12 +192,12 @@ export const openRouterClient = {
     return data.choices?.[0]?.message?.content?.trim() || 'No results found';
   },
 
-  run: async (history: { role: TChatRole; content: string }[], { model, maxTokens, reasoning, profilePrompt }: TCompleteOptions, toolkit: TChatToolkit | undefined, useWebSearch: boolean): Promise<TChatCompletion> => {
+  run: async (history: { role: TChatRole; content: string }[], { model, maxTokens, reasoning, profilePrompt, onDelta, onReset }: TCompleteOptions, toolkit: TChatToolkit | undefined, useWebSearch: boolean): Promise<TChatCompletion> => {
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) throw new OpenRouterError('OPENROUTER_API_KEY is not configured', 500);
 
       const hasTools = (toolkit?.definitions.length ?? 0) > 0;
-      const systemPrompt = [SYSTEM_PROMPT, profilePrompt ?? '', hasTools ? toolsPrompt(toolkit?.dataSources ?? []) : '', useWebSearch ? WEB_SEARCH_PROMPT : ''].filter(Boolean).join(' ');
+      const systemPrompt = [SYSTEM_PROMPT, profilePrompt ?? '', hasTools ? toolsPrompt(toolkit?.dataSources ?? [], toolkit?.writeSources ?? []) : '', useWebSearch ? WEB_SEARCH_PROMPT : ''].filter(Boolean).join(' ');
       const initial: TOpenRouterMessage[] = [{ role: 'system', content: systemPrompt }, ...history];
 
       // Each round is one model call; if the model asks for tools they are run and the next round continues.
@@ -134,7 +209,7 @@ export const openRouterClient = {
       body: JSON.stringify({
         model,
         messages,
-        stream: false,
+        stream: Boolean(onDelta),
         max_tokens: reasoning ? maxTokens + REASONING_TOKEN_HEADROOM : maxTokens,
         // Off by default: reasoning models otherwise spend a small token budget thinking and return nothing
         reasoning: { enabled: reasoning },
@@ -146,14 +221,19 @@ export const openRouterClient = {
       throw new OpenRouterError(`OpenRouter request failed: ${err instanceof Error ? err.message : String(err)}`);
     });
 
-    const data = (await response.json().catch(() => ({}))) as TOpenRouterResponse;
-    if (response.status === 429) throw new OpenRouterError(data.error?.message ?? 'Rate limited', 429);
-    if (!response.ok) throw new OpenRouterError(data.error?.message ?? `OpenRouter returned ${response.status}`);
+    if (response.status === 429 || !response.ok) {
+      const errorData = (await response.json().catch(() => ({}))) as TOpenRouterResponse;
+      if (response.status === 429) throw new OpenRouterError(errorData.error?.message ?? 'Rate limited', 429);
+      throw new OpenRouterError(errorData.error?.message ?? `OpenRouter returned ${response.status}`);
+    }
+    const data = onDelta ? await readStream(response, onDelta) : ((await response.json().catch(() => ({}))) as TOpenRouterResponse);
+    if (data.error) throw new OpenRouterError(data.error.message ?? 'OpenRouter request failed');
 
     const message = data.choices?.[0]?.message;
     const allThoughts = [...thoughts, ...(reasoning && message?.reasoning?.trim() ? [message.reasoning.trim()] : [])];
     const toolCalls = message?.tool_calls ?? [];
     if ((toolkit || useWebSearch) && toolCalls.length > 0 && round < MAX_TOOL_ROUNDS) {
+      if (message?.content?.trim()) onReset?.();
       const results = await Promise.all(toolCalls.map(async ({ id, function: { name, arguments: rawArgs } }): Promise<TOpenRouterMessage> => ({
         role: 'tool',
         tool_call_id: id,

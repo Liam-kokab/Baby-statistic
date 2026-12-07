@@ -142,3 +142,9 @@ All tool descriptions are stored in `src/descriptions.json` as a flat key-value 
 
 The server's chat feature (`server/src/services/mcpClient.ts`) is also an MCP client. When a baby's chat setting **Baby data** is on, it connects over SSE to `MCP_URL` (default `http://localhost:3001/sse`) with the requesting user's own bearer token, so the assistant only sees that user's baby. Only read-only `get_*` tools are offered (`get_all_data`, `get_all_medicines`, `get_prediction_logs` and `get_mcp_build_time` are excluded). The connection is opened per request; if it fails, the chat answers without tools.
 
+
+**Todo tools:** `get_todos`, `create_todo`, `set_todo_done`, `delete_done_todos`.
+
+`reorder_todos` rearranges todos (`PUT /api/todos/order`).
+
+See `doc/chat.md` for how the chat assistant uses these tools.

@@ -34,15 +34,30 @@
 
 .sources {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  flex-direction: column;
+  gap: 0.4rem;
   margin-top: 0.25rem;
 }
 
+.sourceHeader,
 .source {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 3.5rem 3.5rem;
   align-items: center;
-  gap: 0.4rem;
+  justify-items: center;
+}
+
+.sourceHeader {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-text-muted, var(--color-text));
+}
+
+.sourceName {
+  justify-self: start;
+}
+
+.source {
   font-weight: 600;
   color: var(--color-text);
 }

@@ -23,7 +23,7 @@ Loaded from a `.env` file (see `.env.example` at the repo root) via `server/src/
 | `SEED_ADMIN_USERNAME` | — | Auto-create admin user on first startup if no admin exists |
 | `SEED_ADMIN_PASSWORD` | — | Password for the auto-created admin user |
 | `OPENROUTER_API_KEY` | — | OpenRouter API key for the chat endpoints (`/api/chat`); required for chat replies/regeneration |
-| `OPENROUTER_MODEL` | `google/gemma-4-31b-it:free` | Model slug used for chat. Free models only |
+| `OPENROUTER_MODEL` | `google/gemma-4-31b-it:free` | Default model slug used for chat; should be a free model. Selectable models are listed in `CHAT_MODELS` (includes paid `deepseek/deepseek-v4.1-flash`) |
 | `MCP_URL` | `http://localhost:3001/sse` | MCP SSE endpoint the chat assistant uses when a baby's **Baby data** chat setting is on; only the tools of the categories selected in the `dataSources` setting are exposed (always `get_current_time`) |
 
 > ⚠️ `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` **must** be set to long random strings in production — if `NODE_ENV=production` and either is unset, the server **refuses to start** (throws at import time in `authService.ts`) rather than silently falling back to insecure hardcoded dev defaults. See `doc/auth.md`.
@@ -199,3 +199,7 @@ See [`doc/auth.md`](./auth.md) for the full authentication architecture, token f
 See [`doc/mcp-server.md`](./mcp-server.md) for full documentation on the MCP server package (`mcp-server/`).
 
 Chat web search: when a baby's **Web search** setting is on, `openRouterClient` adds OpenRouter's `openrouter:web_search` server tool (engine `exa`) limited to the approved domains in `server/src/services/webSearchConfig.ts`. If the search call fails, the reply is retried without it. For questions that are not about babies, children, health or medicine, the model may instead call the local `search_general_web` function, which runs an unrestricted web search in a separate model call; the system prompt requires the answer to state that a general web search was used. Sources are always shown: the prompt asks for full URLs, and any URL citations returned by the search that the model left out are appended to the answer.
+
+Chat replies can stream (NDJSON); the user message is persisted first. Tool use is split into read (`dataSources`) and write (`writeSources`); web search prefers `.no` domains.
+
+See `doc/chat.md` for the full chat assistant design.

@@ -3,7 +3,7 @@ import type {
 } from 'baby-statistic-common';
 import { chatRepository } from '../repositories/chatRepository';
 import type { TBabyContext } from '../types';
-import { DEFAULT_MAX_TOKENS, DEFAULT_MODEL, FREE_MODELS, MAX_TOKEN_OPTIONS, OpenRouterError, openRouterClient } from './openRouterClient';
+import { DEFAULT_MAX_TOKENS, DEFAULT_MODEL, CHAT_MODELS, MAX_TOKEN_OPTIONS, OpenRouterError, openRouterClient } from './openRouterClient';
 import type { TChatToolkit } from './openRouterClient';
 import { DATA_SOURCES, openMcpSession } from './mcpClient';
 import { babyProfileService } from './babyProfileService';
@@ -18,28 +18,35 @@ export class ChatError extends Error {
   }
 }
 
+export type TChatStreamHandlers = {
+  onStart: (conversationId: number, userMessage: TChatMessage) => void;
+  onDelta: (text: string) => void;
+  onReset: () => void;
+};
+
 const readSettings = (babyId: number): TChatSettings => {
   const saved = chatRepository.findSettings(babyId);
   return {
-    model: saved && FREE_MODELS.includes(saved.model) ? saved.model : DEFAULT_MODEL,
+    model: saved && CHAT_MODELS.includes(saved.model) ? saved.model : DEFAULT_MODEL,
     maxTokens: saved && MAX_TOKEN_OPTIONS.includes(saved.maxTokens) ? saved.maxTokens : DEFAULT_MAX_TOKENS,
     reasoning: saved?.reasoning ?? false,
     babyData: saved?.babyData ?? false,
     webSearch: saved?.webSearch ?? false,
     dataSources: saved?.dataSources?.filter((source) => DATA_SOURCES.includes(source)) ?? DATA_SOURCES,
+    writeSources: saved?.writeSources.filter((source) => DATA_SOURCES.includes(source)) ?? [],
   };
 };
 
 // Opens the MCP toolkit when the baby-data setting is on. Any failure falls back to answering without tools.
 const withToolkit = async <T>(settings: TChatSettings, accessToken: string | undefined, run: (toolkit?: TChatToolkit) => Promise<T>): Promise<T> => {
   if (!settings.babyData || !accessToken) return run();
-  const session = await openMcpSession(accessToken, settings.dataSources).catch((err: unknown) => {
+  const session = await openMcpSession(accessToken, settings.dataSources, settings.writeSources).catch((err: unknown) => {
     console.warn(`Chat: MCP unavailable, answering without baby data: ${err instanceof Error ? err.message : String(err)}`);
     return undefined;
   });
   if (!session) return run();
   try {
-    return await run({ definitions: session.tools, call: session.callTool, dataSources: settings.dataSources });
+    return await run({ definitions: session.tools, call: session.callTool, dataSources: settings.dataSources, writeSources: settings.writeSources });
   } finally {
     await session.close().catch(() => undefined);
   }
@@ -67,16 +74,17 @@ const requireMessage = (id: number, conversationId: number): TChatMessage => {
 export const chatService = {
   getSettings: ({ babyId }: TBabyContext): TChatSettingsResponse => ({
     ...readSettings(babyId),
-    availableModels: FREE_MODELS,
+    availableModels: CHAT_MODELS,
     availableMaxTokens: MAX_TOKEN_OPTIONS,
     availableDataSources: DATA_SOURCES,
   }),
 
-  updateSettings: ({ model, maxTokens, reasoning, babyData, webSearch, dataSources }: Partial<TChatSettings>, ctx: TBabyContext): TChatSettingsResponse => {
+  updateSettings: ({ model, maxTokens, reasoning, babyData, webSearch, dataSources, writeSources }: Partial<TChatSettings>, ctx: TBabyContext): TChatSettingsResponse => {
     const current = readSettings(ctx.babyId);
-    const next = { model: model ?? current.model, maxTokens: maxTokens ?? current.maxTokens, reasoning: reasoning ?? current.reasoning, babyData: babyData ?? current.babyData, webSearch: webSearch ?? current.webSearch, dataSources: dataSources ?? current.dataSources };
+    const next = { model: model ?? current.model, maxTokens: maxTokens ?? current.maxTokens, reasoning: reasoning ?? current.reasoning, babyData: babyData ?? current.babyData, webSearch: webSearch ?? current.webSearch, dataSources: dataSources ?? current.dataSources, writeSources: writeSources ?? current.writeSources };
     if (next.dataSources.some((source) => !DATA_SOURCES.includes(source))) throw new ChatError(`dataSources must only contain: ${DATA_SOURCES.join(', ')}`, 400);
-    if (!FREE_MODELS.includes(next.model)) throw new ChatError(`model must be one of: ${FREE_MODELS.join(', ')}`, 400);
+    if (next.writeSources.some((source) => !DATA_SOURCES.includes(source))) throw new ChatError(`writeSources must only contain: ${DATA_SOURCES.join(', ')}`, 400);
+    if (!CHAT_MODELS.includes(next.model)) throw new ChatError(`model must be one of: ${CHAT_MODELS.join(', ')}`, 400);
     if (!MAX_TOKEN_OPTIONS.includes(next.maxTokens)) throw new ChatError(`maxTokens must be one of: ${MAX_TOKEN_OPTIONS.join(', ')}`, 400);
     chatRepository.saveSettings(ctx.babyId, next);
     return chatService.getSettings(ctx);
@@ -104,7 +112,8 @@ export const chatService = {
   },
 
   // Sends a user message and stores the assistant's answer. Without `conversationId` a new conversation is created.
-  send: async ({ message }: TPostChat, { babyId }: TBabyContext, conversationId?: number, accessToken?: string): Promise<TChatReply> => {
+  // The user message is stored before the model is called, so it survives a client that disconnects (for example a locked phone).
+  send: async ({ message }: TPostChat, { babyId }: TBabyContext, conversationId?: number, accessToken?: string, stream?: TChatStreamHandlers): Promise<TChatReply> => {
     const text = validateText(message);
 
     const existing = conversationId === undefined ? undefined : requireConversation(conversationId, babyId);
@@ -114,7 +123,11 @@ export const chatService = {
     }
 
     const history = existing ? chatRepository.findMessages(existing.id) : [];
-    const settings = { ...readSettings(babyId), profilePrompt: babyProfileService.toPrompt(babyId) };
+    const settings = { ...readSettings(babyId), profilePrompt: babyProfileService.toPrompt(babyId), onDelta: stream?.onDelta, onReset: stream?.onReset };
+    const id = existing?.id ?? chatRepository.createConversation(babyId);
+    const [userMessage] = chatRepository.insertMessages(id, [{ role: 'user', content: text }]);
+    stream?.onStart(id, userMessage);
+
     // A failed model call is stored as the assistant's answer so the user keeps the history and can regenerate or delete it.
     const { content, reasoning, model } = await withToolkit(settings, accessToken, (toolkit) => openRouterClient.complete([
       ...history.map(({ role, content: c }) => ({ role, content: c })),
@@ -124,11 +137,7 @@ export const chatService = {
       return { content: `⚠️ ${err.message}`, reasoning: null, model: settings.model };
     });
 
-    const id = existing?.id ?? chatRepository.createConversation(babyId);
-    const [, reply] = chatRepository.insertMessages(id, [
-      { role: 'user', content: text },
-      { role: 'assistant', content, reasoning },
-    ]);
+    const [reply] = chatRepository.insertMessages(id, [{ role: 'assistant', content, reasoning }]);
     return { conversationId: id, reply, model };
   },
 
@@ -148,7 +157,7 @@ export const chatService = {
 
   // Asks the model for a new answer to the conversation up to (not including) the given assistant message,
   // and replaces that message's content in place. Later messages are left untouched.
-  regenerate: async (conversationId: number, messageId: number, { babyId }: TBabyContext, accessToken?: string): Promise<TChatRegenerateReply> => {
+  regenerate: async (conversationId: number, messageId: number, { babyId }: TBabyContext, accessToken?: string, stream?: Pick<TChatStreamHandlers, 'onDelta' | 'onReset'>): Promise<TChatRegenerateReply> => {
     requireConversation(conversationId, babyId);
     const target = requireMessage(messageId, conversationId);
     if (target.role !== 'assistant') throw new ChatError('Only assistant messages can be regenerated', 400);
@@ -158,7 +167,7 @@ export const chatService = {
       throw new ChatError('There is no user message to answer before this message', 400);
     }
 
-    const settings = { ...readSettings(babyId), profilePrompt: babyProfileService.toPrompt(babyId) };
+    const settings = { ...readSettings(babyId), profilePrompt: babyProfileService.toPrompt(babyId), onDelta: stream?.onDelta, onReset: stream?.onReset };
     const { content, reasoning, model } = await withToolkit(settings, accessToken, (toolkit) => openRouterClient.complete(before.map(({ role, content: c }) => ({ role, content: c })), settings, toolkit));
     chatRepository.updateMessageAnswer(messageId, content, reasoning);
     return { message: requireMessage(messageId, conversationId), model };

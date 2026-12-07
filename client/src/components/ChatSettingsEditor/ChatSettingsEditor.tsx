@@ -80,20 +80,40 @@ const ChatSettingsEditor = () => {
         <p className={styles.hint}>{t('CHAT_SETTINGS_BABY_DATA_HINT')}</p>
         {settings.babyData ? (
           <div className={styles.sources}>
-            {settings.availableDataSources.map((source) => (
-              <label key={source} className={styles.source}>
-                <input
-                  type="checkbox"
-                  checked={settings.dataSources.includes(source)}
-                  onChange={(e) => void save({
-                    dataSources: e.target.checked
-                      ? [...settings.dataSources, source]
-                      : settings.dataSources.filter((s) => s !== source),
-                  })}
-                />
-                {t(`CHAT_DATA_SOURCE_${source.toUpperCase()}`)}
-              </label>
-            ))}
+            <div className={styles.sourceHeader}>
+              <span>{t('CHAT_SETTINGS_SOURCE_READ')}</span>
+              <span>{t('CHAT_SETTINGS_SOURCE_WRITE')}</span>
+            </div>
+            {settings.availableDataSources.map((source) => {
+              const canRead = settings.dataSources.includes(source);
+              return (
+                <div key={source} className={styles.source}>
+                  <span className={styles.sourceName}>{t(`CHAT_DATA_SOURCE_${source.toUpperCase()}`)}</span>
+                  <input
+                    type="checkbox"
+                    aria-label={`${t(`CHAT_DATA_SOURCE_${source.toUpperCase()}`)} ${t('CHAT_SETTINGS_SOURCE_READ')}`}
+                    checked={canRead}
+                    onChange={(e) => void save({
+                      dataSources: e.target.checked
+                        ? [...settings.dataSources, source]
+                        : settings.dataSources.filter((s) => s !== source),
+                      writeSources: e.target.checked ? settings.writeSources : settings.writeSources.filter((s) => s !== source),
+                    })}
+                  />
+                  <input
+                    type="checkbox"
+                    aria-label={`${t(`CHAT_DATA_SOURCE_${source.toUpperCase()}`)} ${t('CHAT_SETTINGS_SOURCE_WRITE')}`}
+                    checked={settings.writeSources.includes(source)}
+                    disabled={!canRead}
+                    onChange={(e) => void save({
+                      writeSources: e.target.checked
+                        ? [...settings.writeSources, source]
+                        : settings.writeSources.filter((s) => s !== source),
+                    })}
+                  />
+                </div>
+              );
+            })}
           </div>
         ) : null}
       </div>

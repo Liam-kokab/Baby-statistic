@@ -14,7 +14,7 @@ const processQueue = (ok: boolean): void => {
   refreshQueue = [];
 };
 
-const tryRefresh = async (): Promise<boolean> => {
+export const tryRefresh = async (): Promise<boolean> => {
   if (isRefreshing) {
     return new Promise((resolve) => {
       refreshQueue.push(resolve);

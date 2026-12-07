@@ -25,6 +25,7 @@ A simple self-hosted baby statistics tracker that logs daily events for your new
 - 🔮 **Next-bottle prediction** — the server suggests a rounded `nextDrinkAmount` for the next bottle based on recent drinking patterns (configurable lookback). Predictions are logged so you can compare predicted vs actual consumption and improve the model over time.
 - 🔐 **Multi-user & multi-baby with JWT auth** — admins create users/babies; each user is scoped to one baby, with short-lived access tokens and rotating refresh tokens (no self-registration)
 - 🤖 **MCP server** — exposes the whole API as tools for AI agents (SSE transport), so you can log feeds or ask "how much milk today?" straight from an AI chat client
+- 💬 **Built-in AI chat assistant** — ask short questions in the app; replies stream in, it can look up (and, if you allow it, log) your baby's data and todos with separate read/write switches, and search trusted Norwegian-first health sites. Powered by OpenRouter
 - 🔄 **Backup & restore** — full DB export/import via REST API; optional standalone AWS Lambda (`backup-lambda/`) can automate scheduled backups to S3
 - 📖 **Swagger UI** — interactive API docs at `/api-docs`
 - 🌐 **Self-hosted DNS updater (`ddns-keeper`)** — optional standalone service that keeps a Domeneshop DNS A record pointed at your current public IP, handy if you're hosting this at home
@@ -92,6 +93,7 @@ On the production machine, `./deploy.sh` (or `npm run deploy`) pulls the latest 
 6. Use the date filter on list pages to review historical data.
 7. Manage medicines on the Medicine page — add medicines, then tap to log doses.
 8. Prefer chatting with an AI? Point an MCP-compatible client at the `mcp-server` and log/query data via natural language — see [`doc/mcp-server.md`](doc/mcp-server.md).
+9. Or use the built-in 💬 chat: set `OPENROUTER_API_KEY`, then choose model, data access (read/write per source) and web search in **Settings → Chat** — see [`doc/chat.md`](doc/chat.md).
 
 ## Documentation
 
@@ -104,6 +106,7 @@ On the production machine, `./deploy.sh` (or `npm run deploy`) pulls the latest 
 | [`doc/common.md`](doc/common.md)           | Shared types package, exports, usage           |
 | [`doc/auth.md`](doc/auth.md)               | JWT auth, roles, multi-baby data isolation     |
 | [`doc/mcp-server.md`](doc/mcp-server.md)   | MCP server: tools, SSE transport, env vars     |
+| [`doc/chat.md`](doc/chat.md)               | AI chat assistant: streaming, tools, settings  |
 | [`doc/ddns-keeper.md`](doc/ddns-keeper.md) | DDNS keeper service: polling, retry, health    |
 | [`doc/pm2.md`](doc/pm2.md)                 | PM2 process management, health check, restart  |
 | [`doc/userGuid.md`](doc/userGuid.md)       | End-user guide                                 |

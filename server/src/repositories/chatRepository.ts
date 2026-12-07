@@ -1,9 +1,10 @@
 import type { TChatConversation, TChatDataSource, TChatMessage, TChatMessageDb, TChatRole, TChatSettings } from 'baby-statistic-common';
 import { db } from '../db';
 
-export const MAX_CONVERSATIONS_PER_BABY = 5;
+export const MAX_CONVERSATIONS_PER_BABY = 7;
 
 // `dataSources` is null until the user has chosen, which means every source is allowed.
+// `writeSources` is empty until the user opts in.
 type TStoredChatSettings = Omit<TChatSettings, 'dataSources'> & { dataSources: TChatDataSource[] | null };
 
 type TConversationDb = { id: number; baby_id: number; created_at: string; message_count: number; is_flagged: number; preview: string | null };
@@ -46,7 +47,7 @@ const pruneConversations = (babyId: number): void => {
 
 export const chatRepository = {
   findConversations: (babyId: number): TChatConversation[] =>
-    db.prepare<unknown[], TConversationDb>(`${CONVERSATION_SELECT} WHERE c.baby_id = ? GROUP BY c.id ORDER BY c.id DESC`)
+    db.prepare<unknown[], TConversationDb>(`${CONVERSATION_SELECT} WHERE c.baby_id = ? GROUP BY c.id ORDER BY c.is_flagged DESC, c.id DESC`)
       .all(babyId)
       .map(conversationFromDb),
 
@@ -64,7 +65,7 @@ export const chatRepository = {
   },
 
   findSettings: (babyId: number): TStoredChatSettings | undefined => {
-    const row = db.prepare<unknown[], { model: string; max_tokens: number; reasoning: number; baby_data: number; web_search: number; data_sources: string | null }>('SELECT model, max_tokens, reasoning, baby_data, web_search, data_sources FROM chat_settings WHERE baby_id = ?').get(babyId);
+    const row = db.prepare<unknown[], { model: string; max_tokens: number; reasoning: number; baby_data: number; web_search: number; data_sources: string | null; write_sources: string | null }>('SELECT model, max_tokens, reasoning, baby_data, web_search, data_sources, write_sources FROM chat_settings WHERE baby_id = ?').get(babyId);
     return row ? {
       model: row.model,
       maxTokens: row.max_tokens,
@@ -72,13 +73,14 @@ export const chatRepository = {
       babyData: row.baby_data === 1,
       webSearch: row.web_search === 1,
       dataSources: row.data_sources === null ? null : (row.data_sources.split(',').filter(Boolean) as TChatDataSource[]),
+      writeSources: (row.write_sources ?? '').split(',').filter(Boolean) as TChatDataSource[],
     } : undefined;
   },
 
-  saveSettings: (babyId: number, { model, maxTokens, reasoning, babyData, webSearch, dataSources }: TChatSettings): void => {
+  saveSettings: (babyId: number, { model, maxTokens, reasoning, babyData, webSearch, dataSources, writeSources }: TChatSettings): void => {
     db.prepare(
-      'INSERT INTO chat_settings (baby_id, model, max_tokens, reasoning, baby_data, web_search, data_sources) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(baby_id) DO UPDATE SET model = excluded.model, max_tokens = excluded.max_tokens, reasoning = excluded.reasoning, baby_data = excluded.baby_data, web_search = excluded.web_search, data_sources = excluded.data_sources'
-    ).run(babyId, model, maxTokens, reasoning ? 1 : 0, babyData ? 1 : 0, webSearch ? 1 : 0, dataSources.join(','));
+      'INSERT INTO chat_settings (baby_id, model, max_tokens, reasoning, baby_data, web_search, data_sources, write_sources) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(baby_id) DO UPDATE SET model = excluded.model, max_tokens = excluded.max_tokens, reasoning = excluded.reasoning, baby_data = excluded.baby_data, web_search = excluded.web_search, data_sources = excluded.data_sources, write_sources = excluded.write_sources'
+    ).run(babyId, model, maxTokens, reasoning ? 1 : 0, babyData ? 1 : 0, webSearch ? 1 : 0, dataSources.join(','), writeSources.join(','));
   },
 
   findConversation: (id: number, babyId: number): TChatConversation | undefined => {

@@ -33,7 +33,7 @@ export type TChatFlagRequest = {
   isFlagged: boolean;
 };
 
-export type TChatDataSource = 'milk' | 'sleep' | 'nappy' | 'pumping' | 'medicine' | 'milestones';
+export type TChatDataSource = 'milk' | 'sleep' | 'nappy' | 'pumping' | 'medicine' | 'milestones' | 'todo';
 
 export type TChatSettings = {
   model: string;
@@ -44,6 +44,8 @@ export type TChatSettings = {
   babyData: boolean;
   /** Which kinds of recorded data the assistant may read when `babyData` is on. */
   dataSources: TChatDataSource[];
+  /** Which kinds of recorded data the assistant may also change (only effective for sources it may read). Empty by default. */
+  writeSources: TChatDataSource[];
   webSearch: boolean;
 };
 
@@ -71,6 +73,14 @@ export type TChatReply = {
   reply: TChatMessage;
   model: string;
 };
+
+/** One line of the NDJSON stream returned by the `.../stream` chat endpoints. */
+export type TChatStreamEvent =
+  | { type: 'start'; conversationId: number; userMessage: TChatMessage }
+  | { type: 'delta'; text: string }
+  | { type: 'reset' }
+  | { type: 'done'; reply: TChatMessage; model: string }
+  | { type: 'error'; error: string };
 
 export type TChatRegenerateReply = {
   message: TChatMessage;

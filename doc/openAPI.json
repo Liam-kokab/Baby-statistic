@@ -1433,7 +1433,8 @@
                   "maxTokens": { "type": "integer", "enum": [64, 128, 256, 512] },
                   "reasoning": { "type": "boolean", "description": "Let the model think first; adds ~1024 tokens of thinking headroom" },
                   "babyData": { "type": "boolean", "description": "Let the assistant read this baby's data via the MCP server (read-only)" },
-                  "dataSources": { "type": "array", "items": { "type": "string", "enum": ["milk", "sleep", "nappy", "pumping", "medicine", "milestones"] }, "description": "Which kinds of data the assistant may read when babyData is on (default: all)" },
+                  "dataSources": { "type": "array", "items": { "type": "string", "enum": ["milk", "sleep", "nappy", "pumping", "medicine", "milestones", "todo"] }, "description": "Which kinds of data the assistant may read when babyData is on (default: all)" },
+                  "writeSources": { "type": "array", "items": { "type": "string", "enum": ["milk", "sleep", "nappy", "pumping", "medicine", "milestones", "todo"] }, "description": "Sources the assistant may also write to (must also be in dataSources; default: none)" },
                   "webSearch": { "type": "boolean", "description": "Let the assistant search a fixed list of trusted health sites (OpenRouter web search, small cost per search)" }
                 }
               }
@@ -1514,6 +1515,25 @@
         }
       }
     },
+    "/api/chat/{babyId}/conversations/stream": {
+      "parameters": [{ "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+      "post": { "tags": ["Chat"], "summary": "Start a conversation; NDJSON stream of start/delta/reset/done/error events", "responses": { "200": { "description": "application/x-ndjson" } } }
+    },
+    "/api/chat/{babyId}/conversations/{id}/messages/stream": {
+      "parameters": [
+        { "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "post": { "tags": ["Chat"], "summary": "Send a message; NDJSON stream of events", "responses": { "200": { "description": "application/x-ndjson" } } }
+    },
+    "/api/chat/{babyId}/conversations/{id}/messages/{messageId}/regenerate/stream": {
+      "parameters": [
+        { "name": "babyId", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "messageId", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "post": { "tags": ["Chat"], "summary": "Regenerate an assistant message; NDJSON stream of events", "responses": { "200": { "description": "application/x-ndjson" } } }
+    },
     "/api/todos": {
       "get": {
         "tags": ["Todos"],
@@ -1539,6 +1559,14 @@
           },
           "400": { "$ref": "#/components/responses/BadRequest" }
         }
+      }
+    },
+    "/api/todos/order": {
+      "put": {
+        "tags": ["Todos"],
+        "summary": "Reorder to-dos (ids top first; unlisted follow)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["ids"], "properties": { "ids": { "type": "array", "items": { "type": "integer" } } } } } } },
+        "responses": { "200": { "description": "Reordered list" }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },
     "/api/todos/done": {

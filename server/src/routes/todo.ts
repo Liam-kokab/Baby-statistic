@@ -4,7 +4,7 @@ import { todoService } from '../services/todoService';
 import { bodyAs } from '../utils/bodyAs';
 import { requireUser } from '../middleware/requireAdmin';
 import type { TBabyContext } from '../types';
-import type { TPostTodo, TUpdateTodo } from 'baby-statistic-common';
+import type { TPostTodo, TUpdateTodo, TReorderTodos } from 'baby-statistic-common';
 
 const router = Router();
 router.use(requireUser);
@@ -23,6 +23,12 @@ router.post('/', (req: Request, res: Response): void => {
 router.delete('/done', (req: Request, res: Response): void => {
   todoService.deleteDone(ctx(req));
   res.status(204).send();
+});
+
+router.put('/order', (req: Request, res: Response): void => {
+  const { ids } = bodyAs<TReorderTodos>(req);
+  if (!Array.isArray(ids) || !ids.every((id) => Number.isInteger(id))) { res.status(400).json({ error: 'ids must be an array of integers' }); return; }
+  res.json(todoService.reorder(ids, ctx(req)));
 });
 
 router.put('/:id', (req: Request, res: Response): void => {

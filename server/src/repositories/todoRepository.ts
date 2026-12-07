@@ -11,14 +11,19 @@ const fromDb = (row: TTodoDb): TTodo => ({
 
 export const todoRepository = {
   findAll: (babyId: number): TTodo[] => {
-    const rows = db.prepare<[number], TTodoDb>('SELECT * FROM todo WHERE baby_id = ? ORDER BY id ASC').all(babyId);
+    const rows = db.prepare<[number], TTodoDb>('SELECT * FROM todo WHERE baby_id = ?     ORDER BY position ASC, id ASC').all(babyId);
     return rows.map(fromDb);
   },
 
+      reorder: (ids: number[], babyId: number): void => {
+        const update = db.prepare<[number, number, number]>('UPDATE todo SET position = ? WHERE id = ? AND baby_id = ?');
+        db.transaction(() => ids.forEach((id, index) => update.run(index + 1, id, babyId)))();
+      },
+
   insert: (text: string, babyId: number, createdBy: number): TTodo => {
-    const result = db.prepare<[string, string, number, number]>(
-      'INSERT INTO todo (text, created_at, baby_id, created_by) VALUES (?, ?, ?, ?)'
-    ).run(text, nowOslo(), babyId, createdBy);
+    const result = db.prepare<[string, string, number, number, number]>(
+      'INSERT INTO todo (text, created_at, baby_id, created_by, position) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM todo WHERE baby_id = ?))'
+    ).run(text, nowOslo(), babyId, createdBy, babyId);
     const row = db.prepare<[number], TTodoDb>('SELECT * FROM todo WHERE rowid = ?').get(result.lastInsertRowid as number);
     return fromDb(row!);
   },

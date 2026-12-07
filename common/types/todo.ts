@@ -18,6 +18,10 @@ export type TPostTodo = {
   text: string;
 };
 
+export type TReorderTodos = {
+  ids: number[];
+};
+
 export type TUpdateTodo = {
   isDone: boolean;
 };

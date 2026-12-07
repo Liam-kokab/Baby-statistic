@@ -150,6 +150,32 @@
     }
   },
 
+  "get_todos": {
+    "description": "List the baby's todo items (shared to-do list). Each has an id, text and isDone flag."
+  },
+  "create_todo": {
+    "description": "Add a new todo item to the list.",
+    "params": {
+      "text": "The todo text"
+    }
+  },
+  "set_todo_done": {
+    "description": "Mark a todo item as done or not done.",
+    "params": {
+      "id": "The todo ID (get from get_todos)",
+      "isDone": "true to mark as done, false to mark as not done"
+    }
+  },
+  "reorder_todos": {
+    "description": "Rearrange the todo list. Pass todo ids in the desired new order (first = top); todos not listed keep their relative order after the listed ones. Use get_todos first to find ids.",
+    "params": {
+      "ids": "Todo ids in the desired order, top first"
+    }
+  },
+  "delete_done_todos": {
+    "description": "Delete all todo items that are marked as done. This cannot be undone."
+  },
+
   "get_all_data": {
     "description": "Get a full dump of ALL data from every table (served_milk, drank_milk, sleep, pee, poop, medicine, medicine_log, pumping, milestone). Use this for broad analysis across all categories. Returns a large JSON object keyed by table name."
   }

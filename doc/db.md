@@ -159,7 +159,7 @@ A custom SQLite function `now_oslo()` is registered on the connection at startup
 | `created_at` | TEXT | Oslo local datetime |
 
 ### `chat_conversation` / `chat_message` (migration `023_chat`)
-Per-baby AI chat history. Only the 5 newest conversations per baby are kept (older ones are deleted when a new one is created); each conversation holds at most 20 messages.
+Per-baby AI chat history. Only the 7 newest conversations per baby are kept (older ones are deleted when a new one is created); each conversation holds at most 20 messages.
 
 | Table | Columns |
 |---|---|
@@ -263,3 +263,7 @@ Existing data is automatically assigned to the default baby (id=1, name="Default
 
 ## Admin Seed
 On every startup, `server/src/db.ts` checks whether an admin user exists. If none is found and `SEED_ADMIN_USERNAME` + `SEED_ADMIN_PASSWORD` env vars are set, an admin is created automatically. If the env vars are missing a warning is printed but startup continues normally.
+
+Migration `031_chat_settings_write_sources` adds `write_sources` to chat settings.
+
+Migration `032_todo_position` adds `position` to `todo` (todos are listed by position, then id).
