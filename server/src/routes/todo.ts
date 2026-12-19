@@ -32,11 +32,20 @@ router.put('/order', (req: Request, res: Response): void => {
 });
 
 router.put('/:id', (req: Request, res: Response): void => {
-  const { isDone } = bodyAs<TUpdateTodo>(req);
-  if (typeof isDone !== 'boolean') { res.status(400).json({ error: 'isDone must be a boolean' }); return; }
-  const data = todoService.setDone(Number(req.params.id), isDone, ctx(req));
+  const { isDone, text } = bodyAs<TUpdateTodo>(req);
+  if (isDone === undefined && text === undefined) { res.status(400).json({ error: 'isDone or text is required' }); return; }
+  if (isDone !== undefined && typeof isDone !== 'boolean') { res.status(400).json({ error: 'isDone must be a boolean' }); return; }
+  if (text !== undefined && (typeof text !== 'string' || !text.trim())) { res.status(400).json({ error: 'text must be a non-empty string' }); return; }
+  const id = Number(req.params.id);
+  const afterText = text === undefined ? null : todoService.setText(id, text.trim(), ctx(req));
+  const data = isDone === undefined ? afterText : todoService.setDone(id, isDone, ctx(req));
   if (!data) { res.status(404).json({ error: 'Not found' }); return; }
   res.json(data);
+});
+
+router.delete('/:id', (req: Request, res: Response): void => {
+  if (!todoService.deleteOne(Number(req.params.id), ctx(req))) { res.status(404).json({ error: 'Not found' }); return; }
+  res.status(204).send();
 });
 
 export default router;

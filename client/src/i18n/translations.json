@@ -114,6 +114,7 @@
   "TODO_PAGE_LOAD_ERROR": { "en": "Couldn't load to-dos — showing the latest data available.", "nb": "Kunne ikke laste gjøremål — viser siste tilgjengelige data." },
   "TODO_PAGE_MARK_DONE": { "en": "Mark as done", "nb": "Merk som ferdig" },
   "TODO_PAGE_MARK_UNDONE": { "en": "Mark as not done", "nb": "Merk som ikke ferdig" },
+  "TODO_PAGE_EDIT": { "en": "Edit", "nb": "Rediger" },
   "NAV_SETTINGS": { "en": "Settings", "nb": "Innstillinger" },
   "NAV_LOGOUT": { "en": "Log out", "nb": "Logg ut" },
   "NAV_MENU": { "en": "Menu", "nb": "Meny" },

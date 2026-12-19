@@ -9,6 +9,10 @@ export const todoService = {
 
   setDone: (id: number, isDone: boolean, ctx: TBabyContext): TTodo | null => todoRepository.setDone(id, isDone, ctx.babyId),
 
+  setText: (id: number, text: string, ctx: TBabyContext): TTodo | null => todoRepository.setText(id, text, ctx.babyId),
+
+  deleteOne: (id: number, ctx: TBabyContext): boolean => todoRepository.deleteOne(id, ctx.babyId),
+
   reorder: (ids: number[], ctx: TBabyContext): TTodo[] => {
     const existing = todoRepository.findAll(ctx.babyId).map((todo) => todo.id);
     const rest = existing.filter((id) => !ids.includes(id));

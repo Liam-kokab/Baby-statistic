@@ -546,19 +546,20 @@ Per-baby shared to-do list. Requires `role: "user"` with a `babyId`.
 |---|---|---|
 | GET | `/api/todos` | List all (oldest first) |
 | POST | `/api/todos` | Create |
-| PUT | `/api/todos/:id` | Mark done / not done |
+| PUT | `/api/todos/:id` | Mark done / not done and/or change text |
 | PUT | `/api/todos/order` | Reorder: body `{ ids: number[] }` (top first); unlisted todos follow. Returns the list |
 | DELETE | `/api/todos/done` | Delete all done items for the baby |
+| DELETE | `/api/todos/:id` | Delete one item (`204`) |
 
 **Handler**: `server/src/routes/todo.ts`
 
 **POST body**: `{ "text": "Buy diapers" }` → `201` `TTodo`
 
-**PUT body**: `{ "isDone": true }` → `200` `TTodo`
+**PUT body**: `{ "isDone"?: true, "text"?: "New text" }` (at least one) → `200` `TTodo`
 
 **DELETE `/done`**: `204` no content
 
-**Response `400`**: `{ "error": "text is required" }` / `{ "error": "isDone must be a boolean" }`
+**Response `400`**: `{ "error": "text is required" }` / `{ "error": "isDone must be a boolean" }` / `{ "error": "isDone or text is required" }` / `{ "error": "text must be a non-empty string" }`
 
 **Response `404`**: `{ "error": "Not found" }`
 

@@ -1582,7 +1582,7 @@
       "parameters": [{ "$ref": "#/components/parameters/Id" }],
       "put": {
         "tags": ["Todos"],
-        "summary": "Mark a to-do done or not done",
+        "summary": "Update a to-do (mark done/not done and/or change its text)",
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TodoUpdate" } } }
@@ -1593,6 +1593,14 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Todo" } } }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Todos"],
+        "summary": "Delete a single to-do",
+        "responses": {
+          "204": { "description": "Deleted" },
           "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
@@ -2011,9 +2019,10 @@
       "TodoUpdate": {
         "type": "object",
         "properties": {
-          "isDone": { "type": "boolean" }
+          "isDone": { "type": "boolean" },
+          "text": { "type": "string" }
         },
-        "required": ["isDone"]
+        "minProperties": 1
       },
       "Pumping": {
         "allOf": [

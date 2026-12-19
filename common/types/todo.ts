@@ -23,5 +23,6 @@ export type TReorderTodos = {
 };
 
 export type TUpdateTodo = {
-  isDone: boolean;
+  isDone?: boolean;
+  text?: string;
 };

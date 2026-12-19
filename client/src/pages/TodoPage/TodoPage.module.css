@@ -48,10 +48,21 @@
 .textDone {
   flex: 1;
   min-width: 0;
+  font: inherit;
   font-size: 0.95rem;
   font-weight: 700;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0.4rem 0;
+  cursor: pointer;
   overflow-wrap: anywhere;
   color: var(--color-text);
+}
+
+.editInput {
+  flex: 1;
+  min-width: 0;
 }
 
 .textDone {

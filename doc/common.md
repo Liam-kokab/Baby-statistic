@@ -127,7 +127,7 @@ Each DB table has its own type file with three types:
 | `TTodoDb` | DB row — `id`, `text`, `is_done` (0/1), `baby_id`, `created_by`, `created_at` |
 | `TTodo` | App type — `id`, `text`, `isDone`, `createdAt` |
 | `TPostTodo` | POST body — `text` |
-| `TUpdateTodo` | PUT body — `isDone` |
+| `TUpdateTodo` | PUT body — optional `isDone`, optional `text` |
 
 ### `chat.ts`
 | Type | Description |

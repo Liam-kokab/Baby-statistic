@@ -361,7 +361,7 @@ Day/week views use `utils/sleepByDay.ts` (`buildDaySegments`) which splits sleep
 
 ### `TodoPage` (`/todos`)
 
-- Fetches `GET /api/todos` via `useResource` (resource `todo`, live-synced); items shown oldest first with a ⬜/✅ toggle button (`PUT /api/todos/:id`) and strike-through when done
+- Fetches `GET /api/todos` via `useResource` (resource `todo`, live-synced); items shown oldest first with a ⬜/✅ toggle button (`PUT /api/todos/:id`) and strike-through when done. Clicking the text also toggles done. Each row ends with an icon-only ✏️ button that turns the row into an inline input with icon-only 🗑️ (`DELETE /api/todos/:id`), ✖️ (cancel) and ✔️ (save, `PUT /api/todos/:id` with `{ text }`; Enter also saves). All changes are optimistic and revert with an error message on failure
 - Bottom bar (sticky above the nav bar) is a `<form>`: `Input` + icon-only **➕** submit button (Enter also submits → `POST /api/todos`) + icon-only **🗑️** button (`DELETE /api/todos/done`, disabled when no items are done)
 - All buttons are icon-only; `Button` accepts an optional `title` prop (sets both the hover tooltip and `aria-label`)
 

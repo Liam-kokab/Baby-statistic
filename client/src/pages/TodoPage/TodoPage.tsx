@@ -20,6 +20,8 @@ const TodoPage = () => {
   const { t } = useTranslation();
   const [newText, setNewText] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editText, setEditText] = useState('');
 
   const { data, isError, lastUpdatedAt, refresh, setData } = useResource(TODOS_KEY, fetchTodos, RESOURCES);
   const todos = data ?? EMPTY_TODOS;
@@ -74,6 +76,44 @@ const TodoPage = () => {
     }
   };
 
+  const startEdit = (todo: TTodo): void => {
+    setEditingId(todo.id);
+    setEditText(todo.text);
+  };
+
+  const cancelEdit = (): void => setEditingId(null);
+
+  const handleSaveEdit = async (todo: TTodo): Promise<void> => {
+    const text = editText.trim();
+    if (!text) return;
+    setEditingId(null);
+    if (text === todo.text) return;
+    const previous = todos;
+    setActionError(null);
+    setData(previous.map((item) => (item.id === todo.id ? { ...item, text } : item)));
+    const res = await authFetch<TTodo>(`${TODOS_KEY}/${todo.id}`, { method: 'PUT', body: JSON.stringify({ text }) });
+    if (res.ok) {
+      await refresh();
+    } else {
+      setData(previous);
+      setActionError(res.error);
+    }
+  };
+
+  const handleDeleteOne = async (todo: TTodo): Promise<void> => {
+    setEditingId(null);
+    const previous = todos;
+    setActionError(null);
+    setData(previous.filter((item) => item.id !== todo.id));
+    const res = await authFetch<null>(`${TODOS_KEY}/${todo.id}`, { method: 'DELETE' });
+    if (res.ok) {
+      await refresh();
+    } else {
+      setData(previous);
+      setActionError(res.error);
+    }
+  };
+
   const handleDeleteDone = async (): Promise<void> => {
     const previous = todos;
     setActionError(null);
@@ -99,18 +139,32 @@ const TodoPage = () => {
           <p className={styles.message}>{t('TODO_PAGE_NONE')}</p>
         ) : (
           <ul className={styles.list}>
-            {todos.map((todo) => (
-              <li key={todo.id} className={styles.item}>
-                <Button
-                  emoji={todo.isDone ? '✅' : '⬜'}
-                  variant="ghost"
-                  className={styles.iconBtn}
-                  title={todo.isDone ? t('TODO_PAGE_MARK_UNDONE') : t('TODO_PAGE_MARK_DONE')}
-                  onClick={() => handleToggle(todo)}
-                />
-                <span className={todo.isDone ? styles.textDone : styles.text}>{todo.text}</span>
-              </li>
-            ))}
+            {todos.map((todo) =>
+              editingId === todo.id ? (
+                <li key={todo.id} className={styles.item}>
+                  <div className={styles.editInput}>
+                    <Input value={editText} onChange={setEditText} name={`todoEdit${todo.id}`} onEnter={() => handleSaveEdit(todo)} inputRef={(el) => el?.focus()} />
+                  </div>
+                  <Button emoji="🗑️" variant="secondary" className={styles.iconBtn} title={t('COMMON_DELETE')} onClick={() => handleDeleteOne(todo)} />
+                  <Button emoji="✖️" variant="ghost" className={styles.iconBtn} title={t('COMMON_CANCEL')} onClick={cancelEdit} />
+                  <Button emoji="✔️" className={styles.iconBtn} title={t('COMMON_SAVE')} disabled={!editText.trim()} onClick={() => handleSaveEdit(todo)} />
+                </li>
+              ) : (
+                <li key={todo.id} className={styles.item}>
+                  <Button
+                    emoji={todo.isDone ? '✅' : '⬜'}
+                    variant="ghost"
+                    className={styles.iconBtn}
+                    title={todo.isDone ? t('TODO_PAGE_MARK_UNDONE') : t('TODO_PAGE_MARK_DONE')}
+                    onClick={() => handleToggle(todo)}
+                  />
+                  <button type="button" className={todo.isDone ? styles.textDone : styles.text} onClick={() => handleToggle(todo)}>
+                    {todo.text}
+                  </button>
+                  <Button emoji="✏️" variant="ghost" className={styles.iconBtn} title={t('TODO_PAGE_EDIT')} onClick={() => startEdit(todo)} />
+                </li>
+              )
+            )}
           </ul>
         )}
 

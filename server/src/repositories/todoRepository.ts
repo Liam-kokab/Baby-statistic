@@ -35,6 +35,18 @@ export const todoRepository = {
     return row ? fromDb(row) : null;
   },
 
+  setText: (id: number, text: string, babyId: number): TTodo | null => {
+    const result = db.prepare<[string, number, number]>('UPDATE todo SET text = ? WHERE id = ? AND baby_id = ?').run(text, id, babyId);
+    if (result.changes === 0) return null;
+    const row = db.prepare<[number], TTodoDb>('SELECT * FROM todo WHERE id = ?').get(id);
+    return row ? fromDb(row) : null;
+  },
+
+  deleteOne: (id: number, babyId: number): boolean => {
+    const result = db.prepare<[number, number]>('DELETE FROM todo WHERE id = ? AND baby_id = ?').run(id, babyId);
+    return result.changes > 0;
+  },
+
   deleteDone: (babyId: number): number => {
     const result = db.prepare<[number]>('DELETE FROM todo WHERE is_done = 1 AND baby_id = ?').run(babyId);
     return result.changes;
