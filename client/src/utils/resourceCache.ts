@@ -107,6 +107,11 @@ export const subscribeAnyResourceChange = (listener: TListener): (() => void) =>
   return () => anyResourceListeners.delete(listener);
 };
 
+/** Overwrites the cached data for `key` (e.g. for optimistic updates) without touching its dirty/loading state. */
+export const setResourceData = <T,>(key: string, data: T | null): void => {
+  patchEntry<T>(key, { data });
+};
+
 /** Marks every cached entry that depends on `resource` as dirty, and notifies any imperative
  * `subscribeResourceKind` listeners for it. */
 export const markResourceDirty = (resource: TResource): void => {

@@ -6,6 +6,7 @@ import {
   registerResourceDependencies,
   fetchResource,
   isEntryDirty,
+  setResourceData,
 } from './resourceCache';
 import type { TResource } from './resourceKeys';
 
@@ -20,6 +21,8 @@ export type TUseResourceResult<T> = {
   /** Forces a refetch regardless of the cache's dirty state (e.g. after this page's own mutating
    * action, or a manual pull-to-refresh). */
   refresh: () => Promise<void>;
+  /** Overwrites the cached data locally (optimistic update); a later `refresh()` reconciles with the server. */
+  setData: (data: T | null) => void;
 };
 
 /**
@@ -82,7 +85,9 @@ const useResource = <T,>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { data: entry.data, isError: entry.isError, loading: entry.loading, lastUpdatedAt: entry.lastUpdatedAt, refresh };
+  const setData = useCallback((data: T | null): void => setResourceData<T>(key, data), [key]);
+
+  return { data: entry.data, isError: entry.isError, loading: entry.loading, lastUpdatedAt: entry.lastUpdatedAt, refresh, setData };
 };
 
 export default useResource;

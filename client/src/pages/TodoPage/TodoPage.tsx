@@ -19,11 +19,9 @@ const EMPTY_TODOS: TTodo[] = [];
 const TodoPage = () => {
   const { t } = useTranslation();
   const [newText, setNewText] = useState('');
-  const [addLoading, setAddLoading] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const { data, isError, loading, lastUpdatedAt, refresh } = useResource(TODOS_KEY, fetchTodos, RESOURCES);
+  const { data, isError, lastUpdatedAt, refresh, setData } = useResource(TODOS_KEY, fetchTodos, RESOURCES);
   const todos = data ?? EMPTY_TODOS;
   const doneCount = todos.filter((todo) => todo.isDone).length;
 
@@ -44,41 +42,49 @@ const TodoPage = () => {
     event?.preventDefault();
     const text = newText.trim();
     if (!text) return;
-    setAddLoading(true);
+    const previous = todos;
     setActionError(null);
+    setNewText('');
     scrollPendingRef.current = true;
+    const tempTodo: TTodo = { id: -Date.now(), text, isDone: false, createdAt: new Date().toISOString() };
+    setData([...previous, tempTodo]);
+    formRef.current?.querySelector('input')?.focus();
     const res = await authFetch<TTodo>(TODOS_KEY, { method: 'POST', body: JSON.stringify({ text }) });
     if (res.ok) {
-      setNewText('');
       await refresh();
     } else {
       scrollPendingRef.current = false;
+      setData(previous);
+      setNewText(text);
       setActionError(res.error);
     }
-    setAddLoading(false);
-    formRef.current?.querySelector('input')?.focus();
   };
 
   const handleToggle = async (todo: TTodo): Promise<void> => {
+    if (todo.id < 0) return;
+    const previous = todos;
     setActionError(null);
+    setData(previous.map((item) => (item.id === todo.id ? { ...item, isDone: !item.isDone } : item)));
     const res = await authFetch<TTodo>(`${TODOS_KEY}/${todo.id}`, { method: 'PUT', body: JSON.stringify({ isDone: !todo.isDone }) });
     if (res.ok) {
       await refresh();
     } else {
+      setData(previous);
       setActionError(res.error);
     }
   };
 
   const handleDeleteDone = async (): Promise<void> => {
-    setDeleteLoading(true);
+    const previous = todos;
     setActionError(null);
+    setData(previous.filter((todo) => !todo.isDone));
     const res = await authFetch<null>(`${TODOS_KEY}/done`, { method: 'DELETE' });
     if (res.ok) {
       await refresh();
     } else {
+      setData(previous);
       setActionError(res.error);
     }
-    setDeleteLoading(false);
   };
 
   return (
@@ -87,7 +93,7 @@ const TodoPage = () => {
         {isError ? <p className={styles.errorMsg}>⚠️ {t('TODO_PAGE_LOAD_ERROR')}</p> : null}
         {actionError ? <p className={styles.errorMsg}>⚠️ {actionError}</p> : null}
 
-        {loading ? (
+        {data === null && !isError ? (
           <p className={styles.message}>{t('COMMON_LOADING')}</p>
         ) : todos.length === 0 ? (
           <p className={styles.message}>{t('TODO_PAGE_NONE')}</p>
@@ -112,13 +118,12 @@ const TodoPage = () => {
           <div className={styles.inputWrap}>
             <Input value={newText} onChange={setNewText} placeholder={t('TODO_PAGE_PLACEHOLDER')} name="todoText" />
           </div>
-          <Button emoji="➕" type="submit" className={styles.iconBtn} title={t('TODO_PAGE_ADD')} loading={addLoading} disabled={!newText.trim()} />
+          <Button emoji="➕" type="submit" className={styles.iconBtn} title={t('TODO_PAGE_ADD')} disabled={!newText.trim()} />
           <Button
             emoji="🗑️"
             variant="secondary"
             className={styles.iconBtn}
             title={t('TODO_PAGE_DELETE_DONE')}
-            loading={deleteLoading}
             disabled={doneCount === 0}
             onClick={handleDeleteDone}
           />
